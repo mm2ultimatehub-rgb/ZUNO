@@ -257,7 +257,7 @@ fun LyricsScreen(
             }
 
     val (enableHapticFeedback) = rememberPreference(EnableHapticFeedbackKey, true)
-    val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.ENHANCED)
+    val lyricsMode by rememberEnumPreference(LyricsModeKey, LyricsMode.V2)
     val playerBackground by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
     val configuredLyricsBackground by rememberEnumPreference(LyricsBackgroundStyleKey, LyricsBackgroundStyle.DEFAULT)
     val lyricsBackground = configuredLyricsBackground.resolveFor(playerBackground)
