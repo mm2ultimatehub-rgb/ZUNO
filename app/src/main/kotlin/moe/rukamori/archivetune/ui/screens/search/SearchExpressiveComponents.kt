@@ -67,6 +67,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalAnimationsDisabled
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.innertube.models.AlbumItem
 import moe.rukamori.archivetune.innertube.models.AlbumReleaseType
@@ -174,7 +175,7 @@ internal fun SearchSectionLabel(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.primary,
+            color = ZunoBrandColors.AquaBright,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier =
@@ -205,8 +206,8 @@ internal fun DiscoverySectionHeader(
     ) {
         SearchMorphBadge(
             iconRes = iconRes,
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            containerColor = ZunoBrandColors.AquaDeep,
+            contentColor = ZunoBrandColors.AquaBright,
             restShape = badgeShape,
             activeShape = badgeShape,
             size = DiscoveryBadgeSize,

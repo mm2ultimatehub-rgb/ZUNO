@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.map
 import moe.rukamori.archivetune.BuildConfig
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AccountChannelHandleKey
 import moe.rukamori.archivetune.constants.AccountEmailKey
@@ -211,7 +212,7 @@ fun SettingsScreen(
             Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = ZunoBrandColors.Canvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             LargeFlexibleTopAppBar(
@@ -219,6 +220,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.settings),
                         fontWeight = FontWeight.Bold,
+                        color = ZunoBrandColors.TextPrimary,
                     )
                 },
                 navigationIcon = {
@@ -234,8 +236,8 @@ fun SettingsScreen(
                 },
                 colors =
                     TopAppBarDefaults.largeTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = ZunoBrandColors.Canvas,
+                        scrolledContainerColor = ZunoBrandColors.Surface,
                     ),
                 scrollBehavior = scrollBehavior,
             )

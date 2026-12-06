@@ -80,6 +80,7 @@ import androidx.graphics.shapes.Morph
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import moe.rukamori.archivetune.LocalAnimationsDisabled
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 
@@ -177,8 +178,8 @@ fun SettingsProfileCard(
                     scaleY = cardScale
                 },
         shape = MaterialTheme.shapes.extraLargeIncreased,
-        color = colorScheme.primaryContainer,
-        contentColor = colorScheme.onPrimaryContainer,
+        color = ZunoBrandColors.SurfaceRaised,
+        contentColor = ZunoBrandColors.TextPrimary,
         interactionSource = interactionSource,
     ) {
         Column {
@@ -627,7 +628,7 @@ fun SettingsSectionHeader(
     Text(
         text = title,
         style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
+        color = ZunoBrandColors.AquaBright,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
@@ -651,7 +652,7 @@ fun SettingsHubListItem(
     val colorScheme = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
     val animationsDisabled = LocalAnimationsDisabled.current
-    val accent = if (item.accentColor.isSpecified) item.accentColor else colorScheme.primary
+    val accent = if (item.accentColor.isSpecified) item.accentColor else ZunoBrandColors.Aqua
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val iconCorner by animateDpAsState(
@@ -668,7 +669,7 @@ fun SettingsHubListItem(
     SegmentedListItem(
         onClick = item.onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = ListItemDefaults.segmentedColors(containerColor = colorScheme.surfaceContainer),
+        colors = ListItemDefaults.segmentedColors(containerColor = ZunoBrandColors.SurfaceRaised),
         modifier =
             modifier
                 .fillMaxWidth()
