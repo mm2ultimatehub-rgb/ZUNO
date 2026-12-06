@@ -1,0 +1,64 @@
+/*
+ * ZUNO (2026)
+ * Based on ArchiveTune — GPL-3.0 License.
+ * Preserve upstream notices and project license.
+ */
+
+package moe.rukamori.archivetune.branding
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
+
+/**
+ * Core visual tokens for ZUNO's own dark, aquatic identity.
+ * Keep brand accents stable; album art may influence ambience, never the brand color.
+ */
+object ZunoBrandColors {
+    val Canvas = Color(0xFF050B0D)
+    val CanvasRaised = Color(0xFF0A1417)
+    val Surface = Color(0xFF101D20)
+    val SurfaceRaised = Color(0xFF16272A)
+    val Aqua = Color(0xFF4EDBD2)
+    val AquaBright = Color(0xFF9AFFF5)
+    val AquaDeep = Color(0xFF147F80)
+    val TextPrimary = Color(0xFFEAF8F6)
+    val TextSecondary = Color(0xFF9CB7B5)
+    val Hairline = Color(0xFF3B6768)
+}
+
+/**
+ * A restrained glass treatment used by ZUNO surfaces.
+ * The tint and outline remain subtle so artwork and text stay in focus.
+ */
+fun Modifier.zunoGlassSurface(
+    shape: Shape = RoundedCornerShape(28.dp),
+): Modifier =
+    this
+        .clip(shape)
+        .background(
+            Brush.linearGradient(
+                colors = listOf(
+                    Color(0xE61B3437),
+                    Color(0xD90D1B1E),
+                    Color(0xE6122427),
+                ),
+            ),
+        )
+        .border(
+            width = 1.dp,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.34f),
+                    ZunoBrandColors.Aqua.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.06f),
+                ),
+            ),
+            shape = shape,
+        )
