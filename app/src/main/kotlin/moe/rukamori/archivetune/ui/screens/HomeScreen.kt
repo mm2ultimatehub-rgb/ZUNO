@@ -17,6 +17,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import kotlin.math.sin
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -721,6 +728,17 @@ private fun ZunoHomeHero(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "zunoHomeLogoScale",
     )
+
+    val waveformTransition = rememberInfiniteTransition(label = "zunoWaveform")
+    val waveformPhase by waveformTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2831855f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "zunoWaveformPhase",
+    )
     val title = if (isPlaying && mediaMetadata != null) {
         mediaMetadata.title
     } else {
@@ -761,12 +779,13 @@ private fun ZunoHomeHero(
             repeat(barCount) { index ->
                 val normalized = index / (barCount - 1f)
                 val variation = ((index * 13) % 11) / 11f
-                val strength = if (isPlaying) 0.30f + variation * 0.62f else 0.18f + variation * 0.30f
+                val pulse = ((sin((index * 0.72f + waveformPhase).toDouble()).toFloat()) + 1f) / 2f
+                val strength = if (isPlaying) 0.24f + pulse * 0.62f else 0.18f + variation * 0.30f
                 val barHeight = size.height * strength
                 val x = size.width * (0.57f + normalized * 0.38f)
                 drawRoundRect(
                     color = ZunoBrandColors.AquaBright.copy(
-                        alpha = (0.10f + variation * 0.16f) * if (isPlaying) 1f else 0.72f,
+                        alpha = (0.10f + (if (isPlaying) pulse else variation) * 0.16f) * if (isPlaying) 1f else 0.72f,
                     ),
                     topLeft = Offset(x, size.height * 0.79f - barHeight / 2f),
                     size = androidx.compose.ui.geometry.Size(
