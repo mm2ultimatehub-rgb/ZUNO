@@ -707,6 +707,7 @@ private fun HomeContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ZunoHomeHero(
     mediaMetadata: MediaMetadata?,
