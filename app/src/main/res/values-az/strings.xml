@@ -33,4 +33,5 @@
     <string name="filter_liked">Bəyənilənlər</string>
     <string name="send_to_zuno_music">ZUNO Music-ə göndər</string>
     <string name="zuno_music_app_not_installed">ZUNO Music quraşdırılmayıb.</string>
+    <string name="zuno_home_tagline">Səslərdən ibarət kiçik bir kainat</string>
 </resources>
