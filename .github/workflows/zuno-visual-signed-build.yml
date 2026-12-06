@@ -136,13 +136,13 @@ jobs:
           "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
           "$BUILD_TOOLS/zipalign" -c -v 4 "$SIGNED"
           mkdir -p dist
-          cp "$SIGNED" dist/ZUNO-16.0.20-Gms-Mobile-Universal-signed.apk
+          cp "$SIGNED" dist/ZUNO-16.0.21-Gms-Mobile-Universal-signed.apk
           rm -f "$ALIGNED" "${SIGNED}.idsig"
 
       - name: Upload signed APK
         uses: actions/upload-artifact@v7
         with:
-          name: ZUNO-16.0.20-Gms-Mobile-Universal-signed
-          path: dist/ZUNO-16.0.20-Gms-Mobile-Universal-signed.apk
+          name: ZUNO-16.0.21-Gms-Mobile-Universal-signed
+          path: dist/ZUNO-16.0.21-Gms-Mobile-Universal-signed.apk
           if-no-files-found: error
           retention-days: 14
