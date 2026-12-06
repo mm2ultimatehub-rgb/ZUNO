@@ -1474,4 +1474,5 @@
     <string name="import_result_failed_items">Couldn\'t import</string>
     <string name="send_to_zuno_music">Open in ZUNO Music</string>
     <string name="zuno_music_app_not_installed">ZUNO Music is not installed.</string>
+    <string name="zuno_home_tagline">A little universe of sound</string>
 </resources>
