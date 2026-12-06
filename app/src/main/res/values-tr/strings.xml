@@ -589,4 +589,5 @@
     <string name="onboarding_login_title">YouTube Music hesabını ZUNO uygulamasına bağla</string>
     <string name="send_to_zuno_music">ZUNO Music\'e gönder</string>
     <string name="zuno_music_app_not_installed">ZUNO Music yüklü değil.</string>
+    <string name="zuno_home_tagline">Seslerden oluşan küçük bir evren</string>
 </resources>
