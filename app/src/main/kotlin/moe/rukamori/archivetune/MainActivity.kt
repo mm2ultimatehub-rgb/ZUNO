@@ -300,6 +300,7 @@ import moe.rukamori.archivetune.ui.menu.YouTubeSongMenu
 import moe.rukamori.archivetune.ui.player.BottomSheetPlayer
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import moe.rukamori.archivetune.branding.ZunoLogoImage
+import moe.rukamori.archivetune.branding.ZunoIntroScreen
 import moe.rukamori.archivetune.ui.screens.library.LibraryHeaderContentPadding
 import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
 import moe.rukamori.archivetune.ui.screens.LOGIN_URL_ARGUMENT
@@ -668,6 +669,24 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             if (!appLocaleInitialized) return@setContent
+
+            val introPreferences = remember(this@MainActivity) {
+                getSharedPreferences("zuno_intro", MODE_PRIVATE)
+            }
+            var showZunoIntro by rememberSaveable {
+                mutableStateOf(!introPreferences.getBoolean("seen_native_intro_v1", false))
+            }
+            if (showZunoIntro) {
+                ZunoIntroScreen(
+                    onFinished = {
+                        introPreferences.edit()
+                            .putBoolean("seen_native_intro_v1", true)
+                            .apply()
+                        showZunoIntro = false
+                    },
+                )
+                return@setContent
+            }
 
             val whatsNewViewModel: WhatsNewViewModel = hiltViewModel()
             val whatsNewState by whatsNewViewModel.state.collectAsStateWithLifecycle()
