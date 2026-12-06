@@ -42,8 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -160,11 +159,12 @@ fun ZunoIntroScreen(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 24.dp)
-                .graphicsLayerCompat(
-                    alpha = revealAlpha,
-                    scale = revealScale,
-                    translationY = mascotFloat,
-                ),
+                .graphicsLayer {
+                    alpha = revealAlpha
+                    scaleX = revealScale
+                    scaleY = revealScale
+                    translationY = mascotFloat
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ZunoxMark(
