@@ -103,6 +103,7 @@ import coil3.request.crossfade
 import coil3.size.Size
 import kotlinx.coroutines.CoroutineScope
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.constants.ListThumbnailSize
 import moe.rukamori.archivetune.constants.QuickPicksDisplayMode
 import moe.rukamori.archivetune.db.entities.Album
@@ -211,7 +212,17 @@ fun HomeSectionHeader(
                 .heightIn(min = 64.dp)
                 .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
     ) {
-        thumbnail?.invoke()
+        if (thumbnail != null) {
+            thumbnail()
+        } else {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(28.dp)
+                    .clip(CircleShape)
+                    .background(ZunoBrandColors.Aqua),
+            )
+        }
         Column(
             verticalArrangement = Arrangement.Center,
             modifier =
@@ -225,7 +236,7 @@ fun HomeSectionHeader(
                 Text(
                     text = it,
                     style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = ZunoBrandColors.AquaBright,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
