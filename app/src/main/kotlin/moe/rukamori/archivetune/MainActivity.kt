@@ -3404,11 +3404,10 @@ private fun TranslucentTopAppBarIconButton(
         onClick = onClick,
         colors =
             IconButtonDefaults.iconButtonColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(
-                        alpha = TopAppBarIconButtonContainerAlpha,
-                    ),
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = ZunoBrandColors.SurfaceRaised.copy(
+                    alpha = TopAppBarIconButtonContainerAlpha,
+                ),
+                contentColor = ZunoBrandColors.TextPrimary,
             ),
         content = content,
     )
