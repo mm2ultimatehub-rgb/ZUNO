@@ -29,7 +29,6 @@ import moe.rukamori.archivetune.about.AboutDependencyLicense
 import moe.rukamori.archivetune.about.AboutDependencyLicenseCollection
 import moe.rukamori.archivetune.about.AboutTranslationContributor
 import moe.rukamori.archivetune.about.AboutTranslationContributorCollection
-import moe.rukamori.archivetune.about.FetchAboutContributorsUseCase
 import moe.rukamori.archivetune.about.FetchAboutDependencyLicensesUseCase
 import moe.rukamori.archivetune.about.FetchAboutTranslationContributorsUseCase
 import moe.rukamori.archivetune.currentBuildHash
