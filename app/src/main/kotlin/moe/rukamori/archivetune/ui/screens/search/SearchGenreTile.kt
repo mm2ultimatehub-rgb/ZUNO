@@ -9,6 +9,7 @@ package moe.rukamori.archivetune.ui.screens.search
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,24 +55,12 @@ internal fun SearchGenreTile(
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = lerp(Color(stripeColor), colors.primary, 0.12f)
-    val variant = tileIndex % 6
-    val artworkShape = GenreArtworkShapes[tileIndex % GenreArtworkShapes.size].toShape()
-    val medium = MaterialTheme.shapes.medium
-    val large = MaterialTheme.shapes.extraLarge
-    val tileShape = when (variant) {
-        1 -> medium.copy(bottomEnd = large.bottomEnd)
-        2 -> medium.copy(bottomStart = large.bottomStart)
-        3 -> medium.copy(topEnd = large.topEnd, bottomStart = large.bottomStart)
-        4 -> medium.copy(topStart = large.topStart, bottomEnd = large.bottomEnd)
-        5 -> large
-        else -> medium
-    }
-    val compact = variant == 3 || variant == 4
-    val ratio = when (variant) {
-        1, 2 -> 0.8f
-        3, 4 -> 2.6f
-        else -> 1.2f
-    }
+    // Keep discovery tiles visually consistent; only the artwork frame alternates
+    // between the two intentional ZUNO motifs instead of unrelated expressive shapes.
+    val artworkShape = (if (tileIndex % 2 == 0) MaterialShapes.Sunny else MaterialShapes.Square).toShape()
+    val tileShape = RoundedCornerShape(18.dp)
+    val compact = false
+    val ratio = 1.12f
 
     Card(
         onClick = onClick,
@@ -175,22 +164,4 @@ private fun GenreTileArtwork(
     }
 }
 
-private val GenreArtworkShapes = listOf(
-    MaterialShapes.Arch,
-    MaterialShapes.Flower,
-    MaterialShapes.Slanted,
-    MaterialShapes.Clover4Leaf,
-    MaterialShapes.Diamond,
-    MaterialShapes.SoftBurst,
-    MaterialShapes.Pentagon,
-    MaterialShapes.Heart,
-    MaterialShapes.Sunny,
-    MaterialShapes.Cookie6Sided,
-    MaterialShapes.Ghostish,
-    MaterialShapes.Cookie9Sided,
-    MaterialShapes.Triangle,
-    MaterialShapes.PixelCircle,
-    MaterialShapes.Pill,
-    MaterialShapes.Square,
-    MaterialShapes.Circle,
-)
+

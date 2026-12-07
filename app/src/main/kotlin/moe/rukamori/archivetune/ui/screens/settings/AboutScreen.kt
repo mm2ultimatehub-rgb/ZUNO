@@ -170,7 +170,6 @@ fun AboutScreen(
         onNavigateUp = navController::navigateUp,
         onNavigateHome = navController::backToMain,
         onOpenUri = viewModel::openUri,
-        onRetryContributors = viewModel::retryContributors,
         onOpenTranslationContributors = viewModel::openTranslationContributors,
         onOpenDependencyLicenses = viewModel::openDependencyLicenses,
         onDismissDialog = viewModel::dismissDialog,
@@ -187,7 +186,6 @@ private fun AboutScreenContent(
     onNavigateUp: () -> Unit,
     onNavigateHome: () -> Unit,
     onOpenUri: (String) -> Unit,
-    onRetryContributors: () -> Unit,
     onOpenTranslationContributors: () -> Unit,
     onOpenDependencyLicenses: () -> Unit,
     onDismissDialog: () -> Unit,
@@ -291,7 +289,6 @@ private fun AboutScreenContent(
                 AboutSuccessContent(
                     model = state.model,
                     onOpenUri = onOpenUri,
-                    onRetryContributors = onRetryContributors,
                     onOpenTranslationContributors = onOpenTranslationContributors,
                     onOpenDependencyLicenses = onOpenDependencyLicenses,
                     modifier =
@@ -732,7 +729,6 @@ private fun DependencyLicenseListItem(
 private fun AboutSuccessContent(
     model: AboutUiModel,
     onOpenUri: (String) -> Unit,
-    onRetryContributors: () -> Unit,
     onOpenTranslationContributors: () -> Unit,
     onOpenDependencyLicenses: () -> Unit,
     modifier: Modifier = Modifier,
@@ -783,36 +779,7 @@ private fun AboutSuccessContent(
             }
         }
 
-        if (model.collaborators.size > 0) {
-            item(key = AboutSection.TEAM.name, contentType = "about_team") {
-                TeamCarouselSection(
-                    title = stringResource(R.string.about_archive_tune_team),
-                    members = model.collaborators,
-                    onOpenUri = onOpenUri,
-                    modifier = Modifier.aboutEntrance(entrance[AboutSection.TEAM.ordinal]),
-                )
-            }
-        }
 
-        item(key = AboutSection.RESPECTERS.name, contentType = "about_respecters") {
-            AboutContentContainer(modifier = Modifier.aboutEntrance(entrance[AboutSection.RESPECTERS.ordinal])) {
-                RespecterSection(
-                    members = model.respecters,
-                    onOpenUri = onOpenUri,
-                )
-            }
-        }
-
-        item(key = AboutSection.CONTRIBUTORS.name, contentType = "about_contributors") {
-            AboutContentContainer(modifier = Modifier.aboutEntrance(entrance[AboutSection.CONTRIBUTORS.ordinal])) {
-                ContributorsSection(
-                    state = model.contributorsState,
-                    readMoreUrl = model.contributorsReadMoreUrl,
-                    onOpenProfile = onOpenUri,
-                    onRetry = onRetryContributors,
-                )
-            }
-        }
     }
 }
 
@@ -1230,6 +1197,11 @@ private fun AboutProjectSection(
                         .fillMaxHeight(),
             )
         }
+        Text(
+            text = "${stringResource(R.string.about_original_source)} · ArchiveTune · GPL-3.0",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -1957,9 +1929,6 @@ private enum class AboutSection {
     LINKS,
     PROJECT,
     LEAD_DEVELOPER,
-    TEAM,
-    RESPECTERS,
-    CONTRIBUTORS,
 }
 
 private val EmblemPolygons =

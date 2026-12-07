@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -116,6 +117,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyle
 import moe.rukamori.archivetune.constants.PlayerBackgroundStyleKey
@@ -243,6 +245,8 @@ fun LyricsV2(
         } else {
             Color.White
         }
+    val lyricAccentColor =
+        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaBright else ZunoBrandColors.AquaDeep
     val lyricsLineBlur = lyricsLineBlurOverride ?: lyricsLineBlurPreference
 
     val inactiveAlpha = 0.35f
@@ -879,7 +883,7 @@ fun LyricsV2(
                             LyricsLineLrcBounce(
                                 text = item.text,
                                 isActive = isActive,
-                                textColor = textColor.copy(alpha = if (isActive) 1f else 0.52f),
+                                textColor = if (isActive) lyricAccentColor else textColor.copy(alpha = 0.52f),
                                 fontSize = lyricsTextSize,
                                 lineSpacing = lyricsLineSpacing,
                                 isAllBackground = isAllBackground,
@@ -1320,6 +1324,18 @@ private fun AnimatedWordV2(
 
     val isWordComplete = currentPositionMs >= wordEndMs
     val isWordActive = currentPositionMs in wordStartMs until wordEndMs
+    val accentColor =
+        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaBright else ZunoBrandColors.AquaDeep
+    val activeWordBrush =
+        remember(accentColor, textColor, isBackground) {
+            Brush.linearGradient(
+                colors = listOf(
+                    accentColor.copy(alpha = if (isBackground) 0.78f else 0.96f),
+                    textColor.copy(alpha = if (isBackground) 0.82f else 1f),
+                    ZunoBrandColors.Aqua.copy(alpha = if (isBackground) 0.82f else 1f),
+                ),
+            )
+        }
 
     // Perfect linear progress [0..1] that matches individual word timings
     val progress =
@@ -1413,10 +1429,11 @@ private fun AnimatedWordV2(
                         fontStyle = FontStyle.Normal,
                         lineHeight = (actualFontSize * 1.35f).sp,
                         fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                        brush = if (isWordActive) activeWordBrush else null,
                         shadow =
                             if (glowAlpha > 0f) {
                                 Shadow(
-                                    color = textColor.copy(alpha = glowAlpha),
+                                    color = accentColor.copy(alpha = glowAlpha),
                                     offset = Offset.Zero,
                                     blurRadius = glowRadius.coerceAtLeast(1f),
                                 )
@@ -1425,9 +1442,11 @@ private fun AnimatedWordV2(
                             },
                     ),
                 color =
-                    textColor.copy(
-                        alpha = if (isBackground) 0.75f else 1f,
-                    ),
+                    if (isWordActive) {
+                        Color.Unspecified
+                    } else {
+                        textColor.copy(alpha = if (isBackground) 0.75f else 1f)
+                    },
                 modifier =
                     if (isWordActive && !isWordComplete) {
                         Modifier

@@ -82,7 +82,7 @@ fun buildSettingsContent(
         SettingsItem(
             key = "canvas",
             icon = painterResource(R.drawable.motion_photos_on),
-            title = stringResource(R.string.archivetune_canvas),
+            title = stringResource(R.string.zuno_canvas),
             subtitle = stringResource(R.string.canvas_settings_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
             onClick = { navController.navigate("settings/canvas") },
@@ -122,15 +122,6 @@ fun buildSettingsContent(
             subtitle = stringResource(R.string.settings_behavior_subtitle),
             accentColor = MaterialTheme.colorScheme.primary,
             onClick = { navController.navigate("settings/privacy") },
-        )
-    val integration =
-        SettingsItem(
-            key = "integration",
-            icon = painterResource(R.drawable.auto_awesome),
-            title = stringResource(R.string.integration),
-            subtitle = stringResource(R.string.settings_integration_subtitle),
-            accentColor = MaterialTheme.colorScheme.secondary,
-            onClick = { navController.navigate("settings/integration") },
         )
     val androidAuto =
         SettingsItem(
@@ -272,7 +263,6 @@ fun buildSettingsContent(
             SettingsHighlight(item = appearance, tone = SettingsTone.Primary, glyph = MaterialShapes.Cookie9Sided),
             SettingsHighlight(item = playback, tone = SettingsTone.Tertiary, glyph = MaterialShapes.Clover4Leaf),
             SettingsHighlight(item = lyrics, tone = SettingsTone.Secondary, glyph = MaterialShapes.Sunny),
-            SettingsHighlight(item = stats, tone = SettingsTone.Neutral, glyph = MaterialShapes.Puffy),
         )
 
     val groups =
@@ -295,24 +285,20 @@ fun buildSettingsContent(
             )
             add(
                 SettingsGroup(
-                    key = "integration",
+                    key = "connections",
                     title = stringResource(R.string.integration),
-                    items = listOf(androidAuto, integration, modules, aiIntegration, internet),
+                    items = listOf(androidAuto, modules, aiIntegration, internet),
                 ),
             )
             add(
                 SettingsGroup(
-                    key = "storage",
-                    title = stringResource(R.string.storage),
-                    items = listOf(storage, backupRestore),
-                ),
-            )
-            add(
-                SettingsGroup(
-                    key = "about",
-                    title = stringResource(R.string.about),
+                    key = "more",
+                    title = stringResource(R.string.more_label),
                     items =
                         buildList {
+                            add(stats)
+                            add(storage)
+                            add(backupRestore)
                             add(developerOptions)
                             defaultLinks?.let(::add)
                             updates?.let(::add)

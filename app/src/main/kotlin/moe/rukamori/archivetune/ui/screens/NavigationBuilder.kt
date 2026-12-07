@@ -31,6 +31,7 @@ import moe.rukamori.archivetune.updates.AppUpdateRelease
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionDetailsRoute
 import moe.rukamori.archivetune.ui.screens.BrowseScreen
+import moe.rukamori.archivetune.ui.screens.ZunoxAssistantScreen
 import moe.rukamori.archivetune.ui.screens.artist.ArtistAlbumsScreen
 import moe.rukamori.archivetune.ui.screens.artist.ArtistItemsScreen
 import moe.rukamori.archivetune.ui.screens.artist.ArtistScreen
@@ -101,6 +102,7 @@ fun NavGraphBuilder.navigationBuilder(
     searchScrollConnection: NestedScrollConnection? = null,
     libraryScrollBehavior: TopAppBarScrollBehavior,
 ) {
+    composable("zunox") { ZunoxAssistantScreen(navController) }
     composable(Screens.Home.route) {
         HomeScreen(
             navController = navController,

@@ -29,7 +29,6 @@ import moe.rukamori.archivetune.about.AboutDependencyLicense
 import moe.rukamori.archivetune.about.AboutDependencyLicenseCollection
 import moe.rukamori.archivetune.about.AboutTranslationContributor
 import moe.rukamori.archivetune.about.AboutTranslationContributorCollection
-import moe.rukamori.archivetune.about.FetchAboutContributorsUseCase
 import moe.rukamori.archivetune.about.FetchAboutDependencyLicensesUseCase
 import moe.rukamori.archivetune.about.FetchAboutTranslationContributorsUseCase
 import moe.rukamori.archivetune.currentBuildHash
@@ -250,7 +249,6 @@ sealed interface AboutScreenEffect {
 class AboutViewModel
     @Inject
     constructor(
-        private val fetchAboutContributors: FetchAboutContributorsUseCase,
         private val fetchTranslationContributors: FetchAboutTranslationContributorsUseCase,
         private val fetchDependencyLicenses: FetchAboutDependencyLicensesUseCase,
     ) : ViewModel() {
@@ -260,21 +258,16 @@ class AboutViewModel
         private val _effects = MutableSharedFlow<AboutScreenEffect>(extraBufferCapacity = 1)
         val effects = _effects.asSharedFlow()
 
-        private var contributorsJob: Job? = null
         private var translationContributorsJob: Job? = null
         private var dependencyLicensesJob: Job? = null
-        private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Loading
+        private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Empty
         private var translationContributorsState: AboutTranslationContributorsUiState =
             AboutTranslationContributorsUiState.Loading
         private var dependencyLicensesState: AboutDependencyLicensesUiState = AboutDependencyLicensesUiState.Loading
         private var activeDialog = AboutDialog.NONE
 
         init {
-            loadContributors()
-        }
-
-        fun retryContributors() {
-            loadContributors(force = true)
+            updateState()
         }
 
         fun openTranslationContributors() {
@@ -305,40 +298,6 @@ class AboutViewModel
         fun openUri(uri: String) {
             if (uri.isBlank()) return
             _effects.tryEmit(AboutScreenEffect.OpenUri(uri))
-        }
-
-        private fun loadContributors(force: Boolean = false) {
-            if (!force && contributorsJob?.isActive == true) return
-            contributorsJob?.cancel()
-            contributorsState = AboutContributorsUiState.Loading
-            updateState()
-            contributorsJob =
-                viewModelScope.launch {
-                    contributorsState =
-                        try {
-                            fetchAboutContributors()
-                                .fold(
-                                    onSuccess = { contributors ->
-                                        val contributorUiModels =
-                                            contributors
-                                                .take(MaxDisplayedContributors)
-                                                .toUiCollection()
-                                        if (contributorUiModels.isEmpty) {
-                                            AboutContributorsUiState.Empty
-                                        } else {
-                                            AboutContributorsUiState.Success(contributorUiModels)
-                                        }
-                                    },
-                                    onFailure = {
-                                        AboutContributorsUiState.Error(R.string.error_unknown)
-                                    },
-                                )
-                        } catch (throwable: Throwable) {
-                            if (throwable is CancellationException) throw throwable
-                            AboutContributorsUiState.Error(R.string.error_unknown)
-                        }
-                    updateState()
-                }
         }
 
         private fun loadTranslationContributors(force: Boolean = false) {
@@ -426,12 +385,6 @@ class AboutViewModel
                             url = "https://github.com/mm2ultimatehub-rgb/ZUNO",
                             emphasis = AboutLinkEmphasis.PRIMARY,
                         ),
-                        AboutLinkUiModel(
-                            id = "original_source",
-                            iconResId = R.drawable.github,
-                            labelResId = R.string.about_original_source,
-                            url = "https://github.com/rukamori/ArchiveTune",
-                        ),
                     ),
                 leadDeveloper =
                     TeamMember(
@@ -450,123 +403,9 @@ class AboutViewModel
                             ),
                     ),
                 collaborators = TeamMemberCollection.of(),
-                respecters =
-                    TeamMemberCollection.of(
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/89002922?v=4",
-                            name = "Miko",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/mikooochi",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/mikooochi",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/195509093?v=4",
-                            name = "Shino",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/shinonatsukii",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/shinonatsukii",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/93458424?v=4",
-                            name = "WTTexe",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/Windowstechtips",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/Windowstechtips",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/203143605?v=4",
-                            name = "Yuki/Reze",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/4nx3b",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/4nx3b",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/80542861?v=4",
-                            name = "MO AGAMY",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/mostafaalagamy",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/mostafaalagamy",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/110614797?v=4",
-                            name = "Zion Huang",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/z-huang",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/z-huang",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/26746725?v=4",
-                            name = "Boidushya",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/boidushya",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/boidushya",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = LrcRedAvatarUri,
-                            name = "lrc.red",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = LrcRedUrl,
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "website",
-                                    iconResId = R.drawable.website,
-                                    labelResId = R.string.about_content_desc_website,
-                                    url = LrcRedUrl,
-                                ),
-                            ),
-                        ),
-                    ),
+                respecters = TeamMemberCollection.of(),
                 contributorsState = contributorsState,
-                contributorsReadMoreUrl = ContributorsReadMoreUrl,
+                contributorsReadMoreUrl = "",
                 activeDialog = activeDialog,
                 translationContributorsState = translationContributorsState,
                 dependencyLicensesState = dependencyLicensesState,
@@ -619,9 +458,5 @@ class AboutViewModel
         private companion object {
             const val MaxDisplayedContributors = 20
             const val DebugBuildBadge = "DEBUG"
-            const val ContributorsReadMoreUrl = "https://github.com/mm2ultimatehub-rgb/ZUNO/graphs/contributors"
-            const val LrcRedUrl = "https://lrc.red"
-            const val LrcRedAvatarUri =
-                "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAnklEQVR42u3RMQ0AQAjAQCYMvH91CAELP5JwTargIiRJkiRJkiRJkiR9VPn60gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJsBJEmSJEmSJEmSpJUNCtLbRu3GUiYAAAAASUVORK5CYII="
         }
     }

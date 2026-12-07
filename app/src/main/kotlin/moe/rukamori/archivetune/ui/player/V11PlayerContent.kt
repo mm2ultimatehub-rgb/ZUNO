@@ -124,9 +124,11 @@ import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.playback.PlayerConnection
+import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.BottomSheetState
 import moe.rukamori.archivetune.ui.utils.highRes
 import moe.rukamori.archivetune.ui.utils.tvFocusIndicationOrNull
+import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -264,6 +266,7 @@ fun V11PlayerContent(
             canvasPrimaryUrl = canvasPrimaryUrl,
             canvasFallbackUrl = canvasFallbackUrl,
             isPlaying = isPlaying,
+            audioSessionId = playerConnection.localPlayer.audioSessionId,
             canSkipPrevious = canSkipPrevious,
             canSkipNext = canSkipNext,
             palette = palette,
@@ -325,6 +328,8 @@ fun V11PlayerContent(
             showSleepCountdown = !narrow,
             onQueueClick = onQueueClick,
             onLyricsClick = onLyricsClick,
+            onFlowClick = { playerConnection.playQueue(YouTubeQueue.radio(mediaMetadata)) },
+            flowEnabled = !mediaMetadata.id.isLocalMediaId(),
             onLikeClick = playerConnection::toggleLike,
             onAddToPlaylistClick = onAddToPlaylistClick,
             onSleepTimerClick = onSleepTimerClick,
@@ -467,6 +472,7 @@ private fun V11ArtworkStage(
     canvasPrimaryUrl: String?,
     canvasFallbackUrl: String?,
     isPlaying: Boolean,
+    audioSessionId: Int,
     canSkipPrevious: Boolean,
     canSkipNext: Boolean,
     palette: V11Palette,
@@ -533,6 +539,12 @@ private fun V11ArtworkStage(
                         scaleX = ambientScale
                         scaleY = ambientScale
                     }.background(palette.ambient.copy(alpha = 0.7f), ambientShape),
+        )
+        ZunoPulseVisualizer(
+            audioSessionId = audioSessionId,
+            isPlaying = isPlaying,
+            color = palette.accent,
+            modifier = Modifier.size(artSize * 1.22f),
         )
         AnimatedContent(
             targetState = frame,
@@ -1003,6 +1015,8 @@ private fun V11ActionToolbar(
     showSleepCountdown: Boolean,
     onQueueClick: () -> Unit,
     onLyricsClick: () -> Unit,
+    onFlowClick: () -> Unit,
+    flowEnabled: Boolean,
     onLikeClick: () -> Unit,
     onAddToPlaylistClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
@@ -1029,6 +1043,9 @@ private fun V11ActionToolbar(
         }
         IconButton(onClick = onLyricsClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
             Icon(painterResource(R.drawable.lyrics), contentDescription = stringResource(R.string.lyrics))
+        }
+        IconButton(onClick = onFlowClick, enabled = flowEnabled, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
+            Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.zuno_flow))
         }
         FilledTonalIconToggleButton(
             checked = liked,

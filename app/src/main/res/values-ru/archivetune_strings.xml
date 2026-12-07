@@ -670,4 +670,5 @@
     <string name="aod_mode">Режим AOD</string>
     <string name="playlist_source_local">Локальный</string>
     <string name="playlist_source_online">Онлайн</string>
+    <string name="zuno_flow">ZUNO Flow</string>
 </resources>

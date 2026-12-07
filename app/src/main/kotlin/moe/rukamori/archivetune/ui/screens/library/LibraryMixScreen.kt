@@ -90,7 +90,6 @@ import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.LibraryFilter
-import moe.rukamori.archivetune.constants.ShowSpotifyPlaylistsKey
 import moe.rukamori.archivetune.db.entities.Album
 import moe.rukamori.archivetune.db.entities.Artist
 import moe.rukamori.archivetune.db.entities.Playlist
@@ -103,7 +102,6 @@ import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.ItemThumbnail
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
-import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.LibraryMixViewModel
 import moe.rukamori.archivetune.viewmodels.LibraryRefreshState
 import moe.rukamori.archivetune.viewmodels.LibraryTopMixEmptyReason
@@ -121,18 +119,11 @@ fun LibraryMixScreen(
     selectedTagIds: Set<String>,
     onTabSelected: (LibraryFilter) -> Unit,
     viewModel: LibraryMixViewModel = hiltViewModel(),
-    spotifyLibraryViewModel: SpotifyLibraryViewModel = hiltViewModel(),
+    @Suppress("UNUSED_PARAMETER") spotifyLibraryViewModel: SpotifyLibraryViewModel? = null,
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val showMessage: (String) -> Unit =
-        remember(coroutineScope, snackbarHostState) {
-            { message ->
-                coroutineScope.launch { snackbarHostState.showSnackbar(message) }
-                Unit
-            }
-        }
     val database = LocalDatabase.current
     val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
     val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -149,8 +140,6 @@ fun LibraryMixScreen(
     val onRefreshErrorShown = remember(viewModel) { { viewModel.onRefreshErrorShown() } }
     val mostPlayedAlbumUiState by viewModel.mostPlayedAlbumUiState.collectAsStateWithLifecycle()
     val topMixesUiState by viewModel.topMixesUiState.collectAsStateWithLifecycle()
-    val spotifyPlaylists by spotifyLibraryViewModel.playlists.collectAsStateWithLifecycle()
-    val (showSpotifyPlaylists) = rememberPreference(ShowSpotifyPlaylistsKey, false)
 
     val filteredPlaylistIds by database
         .playlistIdsByTags(
@@ -165,7 +154,6 @@ fun LibraryMixScreen(
                 matchesName && matchesTags && !playlist.playlist.isHidden
             }
         }
-    val visibleSpotifyPlaylists = if (showSpotifyPlaylists) spotifyPlaylists else emptyList()
     val recentMediaItems = remember(recentSongs) { recentSongs.map { it.toMediaItem() } }
     val recentlyPlayedTitle = stringResource(R.string.recently_played)
 
@@ -222,7 +210,7 @@ fun LibraryMixScreen(
         ) {
             LazyColumn(
                 state = rememberLazyListState(),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
                 contentPadding =
                     PaddingValues(
                         top = LibraryHeaderContentPadding + 8.dp,
@@ -260,15 +248,6 @@ fun LibraryMixScreen(
                                     ListQueue(title = album.title, items = album.tracks.shuffled().map { it.toMediaItem() }),
                                 )
                             },
-                            modifier = Modifier.padding(horizontal = LibraryContentHorizontalPadding),
-                        )
-                    }
-                }
-
-                if (supportArchiveTuneAvailable) {
-                    item(key = "support_archive_tune", contentType = "support_ad") {
-                        SupportArchiveTuneSection(
-                            onMessage = showMessage,
                             modifier = Modifier.padding(horizontal = LibraryContentHorizontalPadding),
                         )
                     }
@@ -326,9 +305,9 @@ fun LibraryMixScreen(
                     )
                 }
 
-                if (visiblePlaylists.isNotEmpty() || visibleSpotifyPlaylists.isNotEmpty() || filterContent != null) {
+                if (visiblePlaylists.isNotEmpty() || filterContent != null) {
                     item(key = "your_playlists", contentType = "media_row") {
-                        val playlistCount = visiblePlaylists.size + visibleSpotifyPlaylists.size
+                        val playlistCount = visiblePlaylists.size
                         LibraryMixSection(
                             title = stringResource(R.string.your_playlists),
                             subtitle = pluralStringResource(R.plurals.n_playlist, playlistCount, playlistCount),
@@ -359,17 +338,6 @@ fun LibraryMixScreen(
                                                 placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                                                 fadeOutSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                                             ),
-                                    )
-                                }
-                                items(
-                                    items = visibleSpotifyPlaylists.take(LibraryMixRowLimit),
-                                    key = { playlist -> "spotify_playlist_${playlist.id}" },
-                                    contentType = { "library_spotify_playlist" },
-                                ) { playlist ->
-                                    SpotifyPlaylistTile(
-                                        playlist = playlist,
-                                        onClick = { navController.navigate("spotify_playlist/${playlist.id}") },
-                                        modifier = Modifier.width(148.dp),
                                     )
                                 }
                             }

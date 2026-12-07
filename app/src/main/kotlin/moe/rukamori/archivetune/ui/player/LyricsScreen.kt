@@ -156,6 +156,7 @@ import moe.rukamori.archivetune.ui.component.LyricsSearchingIndicator
 import moe.rukamori.archivetune.ui.component.LyricsV2
 import moe.rukamori.archivetune.ui.component.PlayerSliderTrack
 import moe.rukamori.archivetune.ui.component.buildLyricsSourceLabel
+import moe.rukamori.archivetune.ui.component.withoutLinks
 import moe.rukamori.archivetune.ui.component.rememberControlledSliderState
 import moe.rukamori.archivetune.ui.menu.LyricsMenu
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
@@ -246,7 +247,7 @@ fun LyricsScreen(
                                 providerUrl = entity.providerUrl,
                                 author = entity.providerAuthor,
                                 authorUrl = entity.providerAuthorUrl,
-                            )
+                            ).withoutLinks()
                         }
                     }
 

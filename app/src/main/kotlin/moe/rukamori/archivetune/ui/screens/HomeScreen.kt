@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.LinearEasing
@@ -53,6 +54,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -402,6 +406,35 @@ private fun HomeContent(
                             isPlaying = isPlaying,
                             modifier = Modifier.animateItem(),
                         )
+                    }
+
+                    item(key = "zunox_assistant_entry", contentType = "zunox_assistant_entry") {
+                        Surface(
+                            onClick = { navController.navigate("zunox") },
+                            color = Color(0xFF101B24),
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(46.dp).background(
+                                        Brush.linearGradient(listOf(Color(0xFFB8F8FF), Color(0xFF1689B5), Color(0xFF172F63))),
+                                        CircleShape,
+                                    ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White)
+                                }
+                                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                    Text("Meet Zunox", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                    Text("Your liquid AI music companion", color = Color(0xFF9CCBD4), style = MaterialTheme.typography.bodySmall)
+                                }
+                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF83E8F5))
+                            }
+                        }
                     }
 
                     if (uiState.showCategoryChips) {

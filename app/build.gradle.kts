@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 164
-        versionName = "16.0.22" // ZUNO BotGuard redirect reliability hotfix
+        versionCode = 165
+        versionName = "16.0.23" // ZUNO visual refresh and Zunox reliability
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
