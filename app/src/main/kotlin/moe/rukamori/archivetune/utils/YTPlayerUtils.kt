@@ -391,20 +391,27 @@ object YTPlayerUtils {
                         if (sharesActiveSession) currentAuthState.visitorData else anonymousFallbackVisitorData
                     val visitorData =
                         knownVisitorData?.takeIf(String::isNotBlank)
-                            ?: YouTube.visitorData().getOrThrow().trim().takeIf(String::isNotBlank)
-                            ?: throw IllegalStateException("YouTube returned empty playback visitor data")
-                    if (sharesActiveSession) {
-                        YouTube.updateAuthState { latest ->
-                            if (authState.hasSamePlaybackSession(latest)) {
-                                latest.copy(visitorData = visitorData)
-                            } else {
-                                latest
-                            }
-                        }
+                            ?: YouTube.visitorData().getOrNull()?.trim()?.takeIf(String::isNotBlank)
+                    if (visitorData == null) {
+                        Timber.tag(logTag).w(
+                            "Unable to fetch playback visitor data for %s; trying stream-client fallback",
+                            videoId,
+                        )
+                        authState
                     } else {
-                        anonymousFallbackVisitorData = visitorData
+                        if (sharesActiveSession) {
+                            YouTube.updateAuthState { latest ->
+                                if (authState.hasSamePlaybackSession(latest)) {
+                                    latest.copy(visitorData = visitorData)
+                                } else {
+                                    latest
+                                }
+                            }
+                        } else {
+                            anonymousFallbackVisitorData = visitorData
+                        }
+                        authState.copy(visitorData = visitorData).normalized()
                     }
-                    authState.copy(visitorData = visitorData).normalized()
                 }
             } else {
                 authState
