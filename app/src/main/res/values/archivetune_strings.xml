@@ -1166,4 +1166,5 @@
     <string name="about_original_source">Original project</string>
     <string name="about_position_zuno_team">Music player development</string>
     <string name="about_position_original_contributor">Original project contributor</string>
+    <string name="zuno_flow">ZUNO Flow</string>
 </resources>
