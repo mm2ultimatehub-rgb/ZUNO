@@ -21,6 +21,14 @@ import androidx.compose.ui.unit.dp
  * Core visual tokens for ZUNO's own dark, aquatic identity.
  * Keep brand accents stable; album art may influence ambience, never the brand color.
  */
+/** Shared motion timings for ZUNO's soft, deliberate transitions. */
+object ZunoMotion {
+    const val RouteEnterMillis = 320
+    const val RouteExitMillis = 260
+    const val ContentChangeMillis = 240
+    const val EmphasisMillis = 520
+}
+
 object ZunoBrandColors {
     val Canvas = Color(0xFF050B0D)
     val CanvasRaised = Color(0xFF0A1417)
