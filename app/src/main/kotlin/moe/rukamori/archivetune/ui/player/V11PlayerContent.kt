@@ -128,6 +128,7 @@ import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.BottomSheetState
 import moe.rukamori.archivetune.ui.utils.highRes
 import moe.rukamori.archivetune.ui.utils.tvFocusIndicationOrNull
+import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
@@ -328,6 +329,7 @@ fun V11PlayerContent(
             onQueueClick = onQueueClick,
             onLyricsClick = onLyricsClick,
             onFlowClick = { playerConnection.playQueue(YouTubeQueue.radio(mediaMetadata)) },
+            flowEnabled = !mediaMetadata.id.isLocalMediaId(),
             onLikeClick = playerConnection::toggleLike,
             onAddToPlaylistClick = onAddToPlaylistClick,
             onSleepTimerClick = onSleepTimerClick,
@@ -1014,6 +1016,7 @@ private fun V11ActionToolbar(
     onQueueClick: () -> Unit,
     onLyricsClick: () -> Unit,
     onFlowClick: () -> Unit,
+    flowEnabled: Boolean,
     onLikeClick: () -> Unit,
     onAddToPlaylistClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
@@ -1041,7 +1044,7 @@ private fun V11ActionToolbar(
         IconButton(onClick = onLyricsClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
             Icon(painterResource(R.drawable.lyrics), contentDescription = stringResource(R.string.lyrics))
         }
-        IconButton(onClick = onFlowClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
+        IconButton(onClick = onFlowClick, enabled = flowEnabled, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
             Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.search_action_radio))
         }
         FilledTonalIconToggleButton(
