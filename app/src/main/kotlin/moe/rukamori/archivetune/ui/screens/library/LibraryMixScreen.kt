@@ -222,7 +222,7 @@ fun LibraryMixScreen(
         ) {
             LazyColumn(
                 state = rememberLazyListState(),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
                 contentPadding =
                     PaddingValues(
                         top = LibraryHeaderContentPadding + 8.dp,
