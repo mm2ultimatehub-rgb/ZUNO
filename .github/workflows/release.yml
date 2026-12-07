@@ -38,11 +38,34 @@ jobs:
           echo "Detected version: $NEW_VERSION"
           echo "new_version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
-          if git rev-parse "v$NEW_VERSION" >/dev/null 2>&1; then
-            echo "Tag v$NEW_VERSION already exists. Skipping release."
-            echo "version_changed=false" >> "$GITHUB_OUTPUT"
+          TAG="v$NEW_VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release view "$TAG" --json assets --jq '.assets[].name' > /tmp/release-assets.txt
+            EXPECTED_ASSETS=(
+              "app-gms-mobile-arm64-release.apk"
+              "app-gms-mobile-armeabi-release.apk"
+              "app-gms-mobile-x86-release.apk"
+              "app-gms-mobile-x86_64-release.apk"
+              "app-gms-mobile-universal-release.apk"
+              "app-gms-tv-universal-release.apk"
+              "app-foss-mobile-universal-release.apk"
+            )
+            MISSING_ASSETS=()
+            for asset in "${EXPECTED_ASSETS[@]}"; do
+              if ! grep -Fxq "$asset" /tmp/release-assets.txt; then
+                MISSING_ASSETS+=("$asset")
+              fi
+            done
+            if [ "${#MISSING_ASSETS[@]}" -eq 0 ]; then
+              echo "Release $TAG already has all expected APKs. Skipping rebuild."
+              echo "version_changed=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "Release $TAG is incomplete. Missing assets: ${MISSING_ASSETS[*]}"
+              echo "The release pipeline will build and upload the missing APK set."
+              echo "version_changed=true" >> "$GITHUB_OUTPUT"
+            fi
           else
-            echo "Tag v$NEW_VERSION does not exist. Proceeding with release."
+            echo "Release $TAG does not exist yet. Proceeding with release."
             echo "version_changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -493,16 +516,36 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          MOBILE_UNIVERSAL_APK=$(find downloaded_artifacts/app-gms-mobile-universal-release -name "*.apk" | head -n 1)
-          OTHER_APKS=$(find downloaded_artifacts -path "*/app-*-release/*.apk" ! -path "*/app-gms-mobile-universal-release/*")
+          set -euo pipefail
+          TAG="v${{ needs.check-version.outputs.new_version }}"
+          MOBILE_UNIVERSAL_APK="$(find downloaded_artifacts/app-gms-mobile-universal-release -name "*.apk" -type f | head -n 1)"
+          if [ -z "${MOBILE_UNIVERSAL_APK:-}" ] || [ ! -f "$MOBILE_UNIVERSAL_APK" ]; then
+            echo "::error::The GMS Mobile Universal release APK is missing."
+            find downloaded_artifacts -type f -name "*.apk" -print || true
+            exit 1
+          fi
+          mapfile -t OTHER_APKS < <(find downloaded_artifacts -path "*/app-*-release/*.apk" -type f ! -path "*/app-gms-mobile-universal-release/*" | sort)
+          RELEASE_APKS=("$MOBILE_UNIVERSAL_APK" "${OTHER_APKS[@]}")
 
           cat > release_notes.md <<EOF
           ${{ steps.build_changelog.outputs.changelog }}
           EOF
 
-          gh release create "v${{ needs.check-version.outputs.new_version }}" \
-            --target "${{ needs.reproducibility.outputs.commit_sha }}" \
-            --title "${{ needs.check-version.outputs.new_version }}" \
-            --notes-file release_notes.md \
-            "$MOBILE_UNIVERSAL_APK" \
-            $OTHER_APKS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading the complete verified APK set."
+            gh release upload "$TAG" "${RELEASE_APKS[@]}" --clobber
+          else
+            if ! gh release create "$TAG" \
+              --target "${{ needs.reproducibility.outputs.commit_sha }}" \
+              --title "${{ needs.check-version.outputs.new_version }}" \
+              --notes-file release_notes.md \
+              "${RELEASE_APKS[@]}"; then
+              if gh release view "$TAG" >/dev/null 2>&1; then
+                echo "Another workflow created $TAG concurrently; completing its asset set."
+                gh release upload "$TAG" "${RELEASE_APKS[@]}" --clobber
+              else
+                echo "::error::Could not create or update release $TAG."
+                exit 1
+              fi
+            fi
+          fi
