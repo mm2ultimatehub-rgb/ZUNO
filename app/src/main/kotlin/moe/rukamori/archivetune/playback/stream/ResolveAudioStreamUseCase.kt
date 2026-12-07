@@ -430,7 +430,7 @@ class ResolveAudioStreamUseCase
                     priority = priority,
                 )
             } catch (failure: Exception) {
-                if (failure is CancellationException || request.pinnedFormatId != null || !failure.containsPoTokenFailure()) {
+                if (failure is CancellationException || !failure.containsPoTokenFailure()) {
                     throw failure
                 }
 
@@ -498,6 +498,15 @@ class ResolveAudioStreamUseCase
                     if (fallbackFailure !== primaryFailure) fallbackFailure.addSuppressed(primaryFailure)
                     throw fallbackFailure
                 }
+            if (request.pinnedFormatId != null && playbackData.format.itag != request.pinnedFormatId) {
+                primaryFailure.addSuppressed(
+                    IllegalStateException(
+                        "Compatibility resolver selected format ${playbackData.format.itag}; " +
+                            "pinned format ${request.pinnedFormatId} is required",
+                    ),
+                )
+                throw primaryFailure
+            }
             return playbackData.toResolvedAudioStream()
         }
 
