@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -28,9 +29,12 @@ object ZunoBrandColors {
     val Aqua = Color(0xFF4EDBD2)
     val AquaBright = Color(0xFF9AFFF5)
     val AquaDeep = Color(0xFF147F80)
+    val AquaSoft = Color(0xFF2FAEAA)
+    val AquaGlow = Color(0x664EDBD2)
     val TextPrimary = Color(0xFFEAF8F6)
     val TextSecondary = Color(0xFF9CB7B5)
     val Hairline = Color(0xFF3B6768)
+    val GlassHighlight = Color(0x55FFFFFF)
 }
 
 /**
@@ -45,12 +49,32 @@ fun Modifier.zunoGlassSurface(
         .background(
             Brush.linearGradient(
                 colors = listOf(
-                    Color(0xE61B3437),
-                    Color(0xD90D1B1E),
-                    Color(0xE6122427),
+                    Color(0xF01B3437),
+                    Color(0xE60D1B1E),
+                    Color(0xF0122427),
                 ),
             ),
         )
+        .drawWithCache {
+            val topSheen = Brush.linearGradient(
+                colors = listOf(
+                    ZunoBrandColors.GlassHighlight,
+                    Color.Transparent,
+                    ZunoBrandColors.Aqua.copy(alpha = 0.035f),
+                ),
+                start = androidx.compose.ui.geometry.Offset.Zero,
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+            )
+            val lowerGlow = Brush.radialGradient(
+                colors = listOf(ZunoBrandColors.AquaGlow, Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 1.08f),
+                radius = size.maxDimension * 0.82f,
+            )
+            onDrawBehind {
+                drawRect(topSheen)
+                drawRect(lowerGlow)
+            }
+        }
         .border(
             width = 1.dp,
             brush = Brush.linearGradient(
