@@ -66,11 +66,11 @@ internal fun ZunoPulseVisualizer(
             var visualizer: Visualizer? = null
 
             try {
-                visualizer =
-                    Visualizer(audioSessionId).apply {
-                        val range = Visualizer.getCaptureSizeRange()
-                        captureSize = range.last().coerceAtLeast(range.first())
-                        setDataCaptureListener(
+                val effect = Visualizer(audioSessionId)
+                visualizer = effect
+                val range = Visualizer.getCaptureSizeRange()
+                effect.captureSize = range.last().coerceAtLeast(range.first())
+                effect.setDataCaptureListener(
                             object : Visualizer.OnDataCaptureListener {
                                 override fun onWaveFormDataCapture(
                                     visualizer: Visualizer?,
@@ -109,8 +109,7 @@ internal fun ZunoPulseVisualizer(
                             false,
                             true,
                         )
-                        enabled = true
-                    }
+                effect.enabled = true
             } catch (_: SecurityException) {
                 visualizer?.release()
                 visualizer = null
