@@ -428,7 +428,7 @@ object YTPlayerUtils {
      * Generates playback tokens without making playback depend on BotGuard availability.
      * A missing token lets youtubei.js continue with its normal client fallback sequence.
      */
-    suspend fun tryMintYoutubeiPoTokens(
+    private suspend fun tryMintYoutubeiPoTokens(
         videoId: String,
         authState: PlaybackAuthState,
     ): PoTokenResult? {
