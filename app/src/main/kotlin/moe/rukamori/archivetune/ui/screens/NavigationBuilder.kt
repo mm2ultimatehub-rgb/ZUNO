@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import moe.rukamori.archivetune.BuildConfig
+import moe.rukamori.archivetune.branding.ZunoMotion
 import moe.rukamori.archivetune.updates.AppUpdateRelease
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionRoute
 import moe.rukamori.archivetune.musicrecognition.MusicRecognitionDetailsRoute
@@ -208,16 +209,16 @@ fun NavGraphBuilder.navigationBuilder(
             if (disableAnimations) {
                 fadeIn(tween(0))
             } else {
-                fadeIn(tween(250))
+                fadeIn(tween(ZunoMotion.RouteEnterMillis))
             }
         },
         exitTransition = {
             if (disableAnimations) {
                 fadeOut(tween(0))
             } else if (targetState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
-                fadeOut(tween(200))
+                fadeOut(tween(ZunoMotion.RouteExitMillis))
             } else {
-                fadeOut(tween(200)) + slideOutHorizontally { -it / 2 }
+                fadeOut(tween(ZunoMotion.RouteExitMillis)) + slideOutHorizontally { -it / 2 }
             }
         },
         popEnterTransition = {
@@ -226,7 +227,7 @@ fun NavGraphBuilder.navigationBuilder(
             } else if (initialState.destination.route?.startsWith(OnlineSearchResultRoutePrefix) == true) {
                 fadeIn(tween(250))
             } else {
-                fadeIn(tween(250)) + slideInHorizontally { -it / 2 }
+                fadeIn(tween(ZunoMotion.RouteEnterMillis)) + slideInHorizontally { -it / 2 }
             }
         },
         popExitTransition = {

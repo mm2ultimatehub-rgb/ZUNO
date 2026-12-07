@@ -449,7 +449,10 @@ private fun SearchEntryField(
             if (expanded) onClick()
         },
         windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
-        modifier = modifier.fillMaxWidth(),
+        colors = SearchBarDefaults.colors(containerColor = Color.Transparent),
+        modifier = modifier
+            .fillMaxWidth()
+            .zunoGlassSurface(RoundedCornerShape(22.dp)),
     ) {}
 }
 

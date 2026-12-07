@@ -8,6 +8,7 @@
 package moe.rukamori.archivetune.playback.stream
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.WorkerThread
@@ -36,6 +37,8 @@ import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiNetworkConfigu
 import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.potoken.BotGuardTokenGenerator
+import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
+import moe.rukamori.archivetune.utils.potoken.PoTokenException
 import moe.rukamori.archivetune.utils.toPlaybackAuthState
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import timber.log.Timber
@@ -415,14 +418,126 @@ class ResolveAudioStreamUseCase
             request: AudioStreamRequest,
             priority: StreamResolutionPriority,
         ): ResolvedAudioStream {
-            val resolvedAuthState =
-                YTPlayerUtils.ensureYoutubeiPoTokensForPlayback(
-                    videoId = request.mediaId,
-                    authState = restoreLoginContext(request),
+            val restoredAuthState = restoreLoginContext(request)
+            return try {
+                val resolvedAuthState =
+                    YTPlayerUtils.ensureYoutubeiPoTokensForPlayback(
+                        videoId = request.mediaId,
+                        authState = restoredAuthState,
+                    )
+                youtubeiRepository.resolve(
+                    request = request.copy(authState = resolvedAuthState),
+                    priority = priority,
                 )
-            return youtubeiRepository.resolve(
-                request = request.copy(authState = resolvedAuthState),
-                priority = priority,
+            } catch (failure: Exception) {
+                if (failure is CancellationException || !failure.containsPoTokenFailure()) {
+                    throw failure
+                }
+
+                Timber.tag(TAG).w(
+                    failure,
+                    "BotGuard token generation failed for %s; retrying with the compatibility player resolver",
+                    request.mediaId,
+                )
+                resolveWithCompatibilityPlayer(request, restoredAuthState, failure)
+            }
+        }
+
+        /**
+         * The compatibility resolver intentionally treats Web PoToken generation as best-effort and
+         * tries multiple YouTube player clients. Use it only when the newer youtubei.js route fails
+         * specifically during PoToken generation; unrelated failures must keep their original path.
+         */
+        private suspend fun resolveWithCompatibilityPlayer(
+            request: AudioStreamRequest,
+            authState: PlaybackAuthState,
+            primaryFailure: Throwable,
+        ): ResolvedAudioStream {
+            val activeAuthState = YouTube.currentPlaybackAuthState()
+            if (activeAuthState.cookie != authState.cookie) {
+                // Do not let a delayed playback request reuse a different account session.
+                throw primaryFailure
+            }
+            if (authState.hasLoginCookie) {
+                YouTube.updateAuthState { current ->
+                    if (current.cookie == authState.cookie && current.dataSyncId.isNullOrBlank()) {
+                        current.copy(dataSyncId = authState.dataSyncId ?: current.dataSyncId)
+                    } else {
+                        current
+                    }
+                }
+            }
+
+            val connectivityManager =
+                requireNotNull(context.getSystemService(ConnectivityManager::class.java)) {
+                    "Connectivity service is unavailable"
+                }
+            val result =
+                when (request.purpose) {
+                    StreamPurpose.PLAYBACK ->
+                        YTPlayerUtils.playerResponseForPlayback(
+                            videoId = request.mediaId,
+                            playlistId = request.playlistId,
+                            audioQuality = request.quality,
+                            connectivityManager = connectivityManager,
+                            networkMetered = request.networkMetered,
+                        )
+                    StreamPurpose.DOWNLOAD ->
+                        YTPlayerUtils.playerResponseForDownload(
+                            videoId = request.mediaId,
+                            playlistId = request.playlistId,
+                            audioQuality = request.quality,
+                            connectivityManager = connectivityManager,
+                            networkMetered = request.networkMetered,
+                        )
+                }
+
+            val playbackData =
+                result.getOrElse { fallbackFailure ->
+                    if (fallbackFailure is CancellationException) throw fallbackFailure
+                    if (fallbackFailure !== primaryFailure) fallbackFailure.addSuppressed(primaryFailure)
+                    throw fallbackFailure
+                }
+            if (request.pinnedFormatId != null && playbackData.format.itag != request.pinnedFormatId) {
+                primaryFailure.addSuppressed(
+                    IllegalStateException(
+                        "Compatibility resolver selected format ${playbackData.format.itag}; " +
+                            "pinned format ${request.pinnedFormatId} is required",
+                    ),
+                )
+                throw primaryFailure
+            }
+            return playbackData.toResolvedAudioStream()
+        }
+
+        private fun YTPlayerUtils.PlaybackData.toResolvedAudioStream(): ResolvedAudioStream {
+            val format = format
+            val codec =
+                CODECS_PATTERN
+                    .find(format.mimeType)
+                    ?.groupValues
+                    ?.getOrNull(1)
+                    .orEmpty()
+            val videoDetails = videoDetails
+            return ResolvedAudioStream(
+                url = streamUrl,
+                requestHeaders = emptyMap(),
+                formatId = format.itag,
+                mimeType = format.mimeType.substringBefore(';').trim(),
+                codecs = codec,
+                bitrate = format.bitrate.coerceAtLeast(0),
+                sampleRate = format.audioSampleRate,
+                contentLength = format.contentLength?.coerceAtLeast(0L) ?: 0L,
+                expiresAtMs = System.currentTimeMillis() + streamExpiresInSeconds.coerceAtLeast(1) * 1_000L,
+                authFingerprint = authFingerprint,
+                source = StreamSource.YOUTUBEI,
+                runtimeVersion = "innertube-fallback",
+                title = videoDetails?.title,
+                durationSeconds = videoDetails?.lengthSeconds?.toIntOrNull(),
+                thumbnailUrl = videoDetails?.thumbnail?.thumbnails?.lastOrNull()?.normalizedUrl,
+                loudnessDb = audioConfig?.loudnessDb ?: format.loudnessDb,
+                perceptualLoudnessDb = audioConfig?.perceptualLoudnessDb,
+                playbackTrackingUrl = playbackTracking?.videostatsPlaybackUrl?.baseUrl,
             )
         }
 
@@ -548,8 +663,27 @@ class ResolveAudioStreamUseCase
         private fun String.canonicalStreamUrl(): String = toHttpUrlOrNull()?.toString() ?: this
 
         private companion object {
+            val CODECS_PATTERN = Regex("""codecs\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
             const val TAG = "AudioStreamResolver"
             const val STREAM_EXPIRY_SAFETY_MS = 60_000L
             const val MAX_CACHE_ENTRIES = 256
         }
     }
+
+
+/**
+ * Returns true only when a failure chain contains a BotGuard PoToken failure.
+ * Network, HTTP, and unrelated playback failures must not silently switch resolvers.
+ */
+internal fun Throwable.containsPoTokenFailure(): Boolean {
+    val visited = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
+    var current: Throwable? = this
+    while (current != null && visited.add(current)) {
+        if (current is PoTokenException) return true
+        if (current is BrokenWebViewException) return true
+        if (current is YTPlayerUtils.BotDetectionPlaybackException) return true
+        if (current is YoutubeiException && current.kind == YoutubeiFailureKind.PO_TOKEN) return true
+        current = current.cause
+    }
+    return false
+}

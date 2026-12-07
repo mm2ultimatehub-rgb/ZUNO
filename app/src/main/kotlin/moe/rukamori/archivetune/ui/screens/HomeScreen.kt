@@ -8,8 +8,15 @@
 package moe.rukamori.archivetune.ui.screens
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.branding.ZunoBrandColors
+import moe.rukamori.archivetune.branding.ZunoMotion
 import moe.rukamori.archivetune.branding.ZunoLogoImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
@@ -724,7 +731,7 @@ private fun ZunoHomeHero(
     modifier: Modifier = Modifier,
 ) {
     val logoScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.06f else 1f,
+        targetValue = if (isPlaying) 1.09f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "zunoHomeLogoScale",
     )
@@ -769,11 +776,22 @@ private fun ZunoHomeHero(
                     radius = size.width * 0.66f,
                 ),
             )
+            val ringRadius = size.height * 0.47f
+            val ringCenter = Offset(size.width * 0.87f, size.height * 0.52f)
             drawCircle(
                 color = Color.White.copy(alpha = 0.055f),
-                radius = size.height * 0.47f,
-                center = Offset(size.width * 0.87f, size.height * 0.52f),
+                radius = ringRadius,
+                center = ringCenter,
                 style = Stroke(width = size.height * 0.012f),
+            )
+            drawArc(
+                color = ZunoBrandColors.AquaBright.copy(alpha = if (isPlaying) 0.72f else 0.24f),
+                startAngle = waveformPhase * 57.2958f,
+                sweepAngle = if (isPlaying) 104f else 62f,
+                useCenter = false,
+                topLeft = Offset(ringCenter.x - ringRadius, ringCenter.y - ringRadius),
+                size = androidx.compose.ui.geometry.Size(ringRadius * 2f, ringRadius * 2f),
+                style = Stroke(width = size.height * 0.014f),
             )
             val barCount = 22
             repeat(barCount) { index ->
@@ -815,20 +833,38 @@ private fun ZunoHomeHero(
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(9.dp))
-                Text(
-                    text = title,
-                    color = ZunoBrandColors.TextPrimary,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                )
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        (fadeIn(tween(ZunoMotion.ContentChangeMillis)) + slideInVertically { it / 3 }) togetherWith
+                            (fadeOut(tween(ZunoMotion.ContentChangeMillis)) + slideOutVertically { -it / 3 })
+                    },
+                    label = "zunoHeroTrackTitle",
+                ) { animatedTitle ->
+                    Text(
+                        text = animatedTitle,
+                        color = ZunoBrandColors.TextPrimary,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                    )
+                }
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    text = subtitle,
-                    color = ZunoBrandColors.TextSecondary,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                )
+                AnimatedContent(
+                    targetState = subtitle,
+                    transitionSpec = {
+                        fadeIn(tween(ZunoMotion.ContentChangeMillis)) togetherWith
+                            fadeOut(tween(ZunoMotion.ContentChangeMillis))
+                    },
+                    label = "zunoHeroSubtitle",
+                ) { animatedSubtitle ->
+                    Text(
+                        text = animatedSubtitle,
+                        color = ZunoBrandColors.TextSecondary,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -837,6 +873,7 @@ private fun ZunoHomeHero(
                     .graphicsLayer {
                         scaleX = logoScale
                         scaleY = logoScale
+                        rotationZ = if (isPlaying) sin(waveformPhase.toDouble()).toFloat() * 1.8f else 0f
                     }
                     .zunoGlassSurface(RoundedCornerShape(24.dp)),
             ) {

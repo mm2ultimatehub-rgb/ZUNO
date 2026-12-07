@@ -286,19 +286,19 @@ private fun rememberMiniPlayerContentColors(useArtworkBackground: Boolean): Mini
             )
         } else {
             MiniPlayerContentColors(
-                title = colorScheme.onSurface,
-                secondary = colorScheme.onSurfaceVariant,
-                progress = colorScheme.primary,
-                progressTrack = colorScheme.outline.copy(alpha = 0.18f),
-                artworkContainer = colorScheme.surfaceVariant,
-                artworkBorder = colorScheme.outline.copy(alpha = 0.2f),
-                primaryButtonContainer = colorScheme.primary,
-                primaryButtonIcon = colorScheme.onPrimary,
-                secondaryButtonContainer = colorScheme.surfaceContainerHighest,
-                buttonIcon = colorScheme.onSurface,
-                disabledButtonIcon = colorScheme.onSurface.copy(alpha = 0.38f),
-                togetherContainer = colorScheme.primaryContainer,
-                togetherContent = colorScheme.onPrimaryContainer,
+                title = ZunoBrandColors.TextPrimary,
+                secondary = ZunoBrandColors.TextSecondary,
+                progress = ZunoBrandColors.AquaBright,
+                progressTrack = ZunoBrandColors.Aqua.copy(alpha = 0.22f),
+                artworkContainer = ZunoBrandColors.SurfaceRaised,
+                artworkBorder = ZunoBrandColors.Hairline.copy(alpha = 0.72f),
+                primaryButtonContainer = ZunoBrandColors.Aqua,
+                primaryButtonIcon = ZunoBrandColors.Canvas,
+                secondaryButtonContainer = ZunoBrandColors.SurfaceRaised,
+                buttonIcon = ZunoBrandColors.TextPrimary,
+                disabledButtonIcon = ZunoBrandColors.TextSecondary.copy(alpha = 0.42f),
+                togetherContainer = ZunoBrandColors.AquaDeep,
+                togetherContent = ZunoBrandColors.TextPrimary,
             )
         }
     }
