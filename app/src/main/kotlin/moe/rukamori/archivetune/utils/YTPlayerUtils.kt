@@ -439,7 +439,6 @@ object YTPlayerUtils {
                 sessionId = contentBinding,
                 maximumWaitMillis = YOUTUBEI_PO_TOKEN_RESOLUTION_BUDGET_MS,
             )
-            ?.also { authState.withGeneratedPoTokens(videoId, it) }
             ?: run {
                 Timber.tag(logTag).w(
                     "Playback PoToken unavailable for %s; continuing with stream-client fallback",
