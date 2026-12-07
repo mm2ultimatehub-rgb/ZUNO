@@ -243,12 +243,13 @@ class YoutubeiStreamRepository
                     streamUrl = streamUrl,
                     contentLength = contentLength,
                     mint = {
-                        val tokens = YTPlayerUtils.mintYoutubeiPoTokens(streamMediaId, authState)
-                        MintedGvsPoTokens(
-                            videoToken = tokens.playerToken,
-                            sessionToken = tokens.sessionToken,
-                            minterGeneration = tokens.minterGeneration,
-                        )
+                        YTPlayerUtils.tryMintYoutubeiPoTokens(streamMediaId, authState)?.let { tokens ->
+                            MintedGvsPoTokens(
+                                videoToken = tokens.playerToken,
+                                sessionToken = tokens.sessionToken,
+                                minterGeneration = tokens.minterGeneration,
+                            )
+                        }
                     },
                     requestHeaders = requestHeaders,
                 )
