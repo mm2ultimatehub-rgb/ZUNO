@@ -590,4 +590,6 @@
     <string name="send_to_zuno_music">ZUNO Music\'e gönder</string>
     <string name="zuno_music_app_not_installed">ZUNO Music yüklü değil.</string>
     <string name="zuno_home_tagline">Seslerden oluşan küçük bir evren</string>
+    <string name="updates_status_newer_build_title">Yüklü sürümün daha yeni</string>
+    <string name="updates_status_newer_build_desc">Bu sürüm, yayımlanan en son resmî sürümden daha yeni. Zaten daha yeni bir yapıyı kullanıyorsun; güncelleme gerekmiyor.</string>
 </resources>
