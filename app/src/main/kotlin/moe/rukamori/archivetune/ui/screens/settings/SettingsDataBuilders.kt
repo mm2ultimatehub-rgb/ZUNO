@@ -302,7 +302,7 @@ fun buildSettingsContent(
             add(
                 SettingsGroup(
                     key = "more",
-                    title = stringResource(R.string.about),
+                    title = stringResource(R.string.more_label),
                     items =
                         buildList {
                             add(stats)
