@@ -8,8 +8,15 @@
 package moe.rukamori.archivetune.ui.screens
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.branding.ZunoBrandColors
+import moe.rukamori.archivetune.branding.ZunoMotion
 import moe.rukamori.archivetune.branding.ZunoLogoImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
@@ -826,20 +833,38 @@ private fun ZunoHomeHero(
                     maxLines = 1,
                 )
                 Spacer(Modifier.height(9.dp))
-                Text(
-                    text = title,
-                    color = ZunoBrandColors.TextPrimary,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                )
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        (fadeIn(tween(ZunoMotion.ContentChangeMillis)) + slideInVertically { it / 3 }) togetherWith
+                            (fadeOut(tween(ZunoMotion.ContentChangeMillis)) + slideOutVertically { -it / 3 })
+                    },
+                    label = "zunoHeroTrackTitle",
+                ) { animatedTitle ->
+                    Text(
+                        text = animatedTitle,
+                        color = ZunoBrandColors.TextPrimary,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                    )
+                }
                 Spacer(Modifier.height(5.dp))
-                Text(
-                    text = subtitle,
-                    color = ZunoBrandColors.TextSecondary,
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                )
+                AnimatedContent(
+                    targetState = subtitle,
+                    transitionSpec = {
+                        fadeIn(tween(ZunoMotion.ContentChangeMillis)) togetherWith
+                            fadeOut(tween(ZunoMotion.ContentChangeMillis))
+                    },
+                    label = "zunoHeroSubtitle",
+                ) { animatedSubtitle ->
+                    Text(
+                        text = animatedSubtitle,
+                        color = ZunoBrandColors.TextSecondary,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
             }
             Box(
                 contentAlignment = Alignment.Center,
