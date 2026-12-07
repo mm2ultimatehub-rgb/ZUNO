@@ -152,6 +152,7 @@ import moe.rukamori.archivetune.viewmodels.UpdateSettingsViewModel
 private enum class UpdateStatus {
     Unchecked,
     Current,
+    NewerBuild,
     Available,
 }
 
@@ -210,6 +211,8 @@ fun UpdateScreen(
             latestVersion == null -> UpdateStatus.Unchecked
             BuildConfig.UPDATER_AVAILABLE &&
                 Updater.isUpdateAvailable(latestVersion, BuildConfig.VERSION_NAME) -> UpdateStatus.Available
+            BuildConfig.UPDATER_AVAILABLE &&
+                Updater.isCurrentVersionNewerThanLatest(BuildConfig.VERSION_NAME, latestVersion) -> UpdateStatus.NewerBuild
             else -> UpdateStatus.Current
         }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -578,6 +581,7 @@ private fun UpdateHero(
                                     when (targetStatus) {
                                         UpdateStatus.Unchecked -> R.string.updates_status_unchecked_title
                                         UpdateStatus.Current -> R.string.updates_status_current_title
+                                        UpdateStatus.NewerBuild -> R.string.updates_status_newer_build_title
                                         UpdateStatus.Available -> R.string.updates_status_available_title
                                     },
                                 ),
@@ -590,6 +594,7 @@ private fun UpdateHero(
                                     when (targetStatus) {
                                         UpdateStatus.Unchecked -> R.string.app_update_not_checked
                                         UpdateStatus.Current -> R.string.updates_status_current
+                                        UpdateStatus.NewerBuild -> R.string.updates_status_newer_build_desc
                                         UpdateStatus.Available -> R.string.updates_status_available_desc
                                     },
                                 ),
@@ -756,6 +761,7 @@ private fun UpdateStatusBadge(
             when (status) {
                 UpdateStatus.Available -> colorScheme.primary
                 UpdateStatus.Current -> colorScheme.secondaryContainer
+                UpdateStatus.NewerBuild -> colorScheme.tertiaryContainer
                 UpdateStatus.Unchecked -> colorScheme.tertiaryContainer
             },
         animationSpec = motionScheme.defaultEffectsSpec(),
@@ -766,6 +772,7 @@ private fun UpdateStatusBadge(
             when (status) {
                 UpdateStatus.Available -> colorScheme.onPrimary
                 UpdateStatus.Current -> colorScheme.onSecondaryContainer
+                UpdateStatus.NewerBuild -> colorScheme.onTertiaryContainer
                 UpdateStatus.Unchecked -> colorScheme.onTertiaryContainer
             },
         animationSpec = motionScheme.defaultEffectsSpec(),
@@ -808,6 +815,7 @@ private fun UpdateStatusBadge(
                         when (targetStatus) {
                             UpdateStatus.Available -> R.drawable.download
                             UpdateStatus.Current -> R.drawable.check
+                            UpdateStatus.NewerBuild -> R.drawable.info
                             UpdateStatus.Unchecked -> R.drawable.update
                         },
                     ),
