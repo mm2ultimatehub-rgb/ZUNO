@@ -446,7 +446,7 @@ class AboutViewModel
                 collaborators = TeamMemberCollection.of(),
                 respecters = TeamMemberCollection.of(),
                 contributorsState = contributorsState,
-                contributorsReadMoreUrl = ContributorsReadMoreUrl,
+                contributorsReadMoreUrl = "",
                 activeDialog = activeDialog,
                 translationContributorsState = translationContributorsState,
                 dependencyLicensesState = dependencyLicensesState,
