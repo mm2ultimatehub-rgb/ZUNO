@@ -40,6 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 object YTPlayerUtils {
     private const val logTag = "YTPlayerUtils"
+    private const val YOUTUBEI_PO_TOKEN_RESOLUTION_BUDGET_MS = 5_000L
     private const val FAILED_CLIENT_BACKOFF_MS = 10 * 60 * 1000L
     private const val DEFAULT_STREAM_EXPIRE_SECONDS = 300
     private const val MAX_PLAYBACK_DATA_CACHE_ENTRIES = 128
@@ -408,7 +409,37 @@ object YTPlayerUtils {
             } else {
                 authState
             }
-        return resolvedAuthState.withGeneratedPoTokens(videoId, mintRequiredYoutubeiPoTokens(videoId, resolvedAuthState))
+
+        // PoToken generation is best-effort. The stream resolver has other clients
+        // and may still obtain a playable URL when BotGuard is temporarily unavailable.
+        return tryMintYoutubeiPoTokens(videoId, resolvedAuthState)
+            ?.let { resolvedAuthState.withGeneratedPoTokens(videoId, it) }
+            ?: resolvedAuthState
+    }
+
+    /**
+     * Generates playback tokens without making playback depend on BotGuard availability.
+     * A missing token lets youtubei.js continue with its normal client fallback sequence.
+     */
+    suspend fun tryMintYoutubeiPoTokens(
+        videoId: String,
+        authState: PlaybackAuthState,
+    ): PoTokenResult? {
+        val contentBinding = authState.poTokenContentBinding() ?: return null
+        return BotGuardTokenGenerator
+            .mintToken(
+                videoId = videoId,
+                sessionId = contentBinding,
+                maximumWaitMillis = YOUTUBEI_PO_TOKEN_RESOLUTION_BUDGET_MS,
+            )
+            ?.also { authState.withGeneratedPoTokens(videoId, it) }
+            ?: run {
+                Timber.tag(logTag).w(
+                    "Playback PoToken unavailable for %s; continuing with stream-client fallback",
+                    videoId,
+                )
+                null
+            }
     }
 
     suspend fun mintYoutubeiPoTokens(
