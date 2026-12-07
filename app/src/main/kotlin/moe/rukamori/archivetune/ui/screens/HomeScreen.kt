@@ -724,7 +724,7 @@ private fun ZunoHomeHero(
     modifier: Modifier = Modifier,
 ) {
     val logoScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.06f else 1f,
+        targetValue = if (isPlaying) 1.09f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "zunoHomeLogoScale",
     )
@@ -769,11 +769,22 @@ private fun ZunoHomeHero(
                     radius = size.width * 0.66f,
                 ),
             )
+            val ringRadius = size.height * 0.47f
+            val ringCenter = Offset(size.width * 0.87f, size.height * 0.52f)
             drawCircle(
                 color = Color.White.copy(alpha = 0.055f),
-                radius = size.height * 0.47f,
-                center = Offset(size.width * 0.87f, size.height * 0.52f),
+                radius = ringRadius,
+                center = ringCenter,
                 style = Stroke(width = size.height * 0.012f),
+            )
+            drawArc(
+                color = ZunoBrandColors.AquaBright.copy(alpha = if (isPlaying) 0.72f else 0.24f),
+                startAngle = waveformPhase * 57.2958f,
+                sweepAngle = if (isPlaying) 104f else 62f,
+                useCenter = false,
+                topLeft = Offset(ringCenter.x - ringRadius, ringCenter.y - ringRadius),
+                size = androidx.compose.ui.geometry.Size(ringRadius * 2f, ringRadius * 2f),
+                style = Stroke(width = size.height * 0.014f),
             )
             val barCount = 22
             repeat(barCount) { index ->
@@ -837,6 +848,7 @@ private fun ZunoHomeHero(
                     .graphicsLayer {
                         scaleX = logoScale
                         scaleY = logoScale
+                        rotationZ = if (isPlaying) sin(waveformPhase.toDouble()).toFloat() * 1.8f else 0f
                     }
                     .zunoGlassSurface(RoundedCornerShape(24.dp)),
             ) {
