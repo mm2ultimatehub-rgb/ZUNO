@@ -78,6 +78,7 @@ import androidx.navigation.NavController
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalDatabase
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.ChipSortTypeKey
@@ -146,8 +147,8 @@ fun LibraryScreen(
         ) { libraryFilters.size }
 
     val currentFilter = libraryFilters.getOrElse(pagerState.currentPage) { LibraryFilter.LIBRARY }
-    val tonalStart = MaterialTheme.colorScheme.primaryContainer
-    val tonalMiddle = MaterialTheme.colorScheme.secondaryContainer
+    val tonalStart = ZunoBrandColors.Aqua.copy(alpha = 0.22f)
+    val tonalMiddle = ZunoBrandColors.AquaDeep.copy(alpha = 0.18f)
     val tagFilterContent: (@Composable () -> Unit)? =
         if (showTagsInLibrary) {
             {
@@ -168,7 +169,7 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .clipToBounds()
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .background(MaterialTheme.colorScheme.background),
+                .background(ZunoBrandColors.Canvas),
     ) {
         if (!disableBlur) {
             Box(
@@ -359,11 +360,13 @@ private fun LibrarySectionTab(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
+            tint = if (selected) ZunoBrandColors.AquaBright else ZunoBrandColors.TextSecondary,
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
         Text(
             text = label,
+            color = if (selected) ZunoBrandColors.TextPrimary else ZunoBrandColors.TextSecondary,
             style =
                 if (selected) {
                     MaterialTheme.typography.labelLargeEmphasized

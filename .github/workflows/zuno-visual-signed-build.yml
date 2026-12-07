@@ -1,0 +1,148 @@
+name: ZUNO Signed Visual Build
+
+on:
+  push:
+    branches:
+      - feature/zuno-visual-identity
+    paths:
+      - 'app/**'
+      - 'core/**'
+      - 'lyrics/**'
+      - 'canvas/**'
+      - 'lastfm/**'
+      - 'modules/**'
+      - 'gradle/**'
+      - 'gradlew'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/zuno-visual-signed-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zuno-signed-visual-build
+  cancel-in-progress: false
+
+jobs:
+  build-signed-apk:
+    name: Build and sign ZUNO GMS Mobile Universal APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15'
+
+      - name: Generate translation contributor credits
+        run: python scripts/generate_translation_contributors.py
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '27'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-cleanup: on-success
+
+      - name: Build release APK
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --console=plain assembleGmsMobileUniversalRelease
+        env:
+          PULL_REQUEST: 'false'
+          GITHUB_EVENT_NAME: push
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          API_BEARER_TOKEN: ${{ secrets.API_BEARER_TOKEN }}
+          TOGETHER_BEARER_TOKEN: ${{ secrets.TOGETHER_BEARER_TOKEN }}
+          CANVAS_BEARER_TOKEN: ${{ secrets.CANVAS_BEARER_TOKEN }}
+          EXTRACTOR_BEARER: ${{ secrets.EXTRACTOR_BEARER }}
+
+      - name: Sign APK with the existing ZUNO release key
+        shell: bash
+        env:
+          BUILD_TOOLS_VERSION: 35.0.0
+          KEYSTORE_B64: ${{ secrets.KEYSTORE }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASS_INPUT: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          BUILD_TOOLS="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/${BUILD_TOOLS_VERSION}"
+          KEYSTORE_FILE="$RUNNER_TEMP/zuno-release.keystore"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+
+          for name in KEYSTORE_B64 KEY_ALIAS STORE_PASS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Signing secret for $name is empty."
+              exit 1
+            fi
+          done
+
+          if ! printf '%s' "$KEYSTORE_B64" | sed '/^-----/d' | tr -d '[:space:]' | base64 -d > "$KEYSTORE_FILE" 2>/dev/null || [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::KEYSTORE secret is not valid base64."
+            exit 1
+          fi
+
+          LIST_OUTPUT="$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass:env STORE_PASS 2>&1)" || {
+            echo "::error::Could not open the release keystore; check KEYSTORE and KEYSTORE_PASSWORD."
+            exit 1
+          }
+          STORE_TYPE="$(printf '%s\n' "$LIST_OUTPUT" | sed -n 's/^Keystore type: *//p' | head -n 1)"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass:env STORE_PASS -alias "$KEY_ALIAS" >/dev/null
+
+          KEY_PASS="${KEY_PASS_INPUT:-$STORE_PASS}"
+          if [ "${STORE_TYPE^^}" = "PKCS12" ]; then
+            KEY_PASS="$STORE_PASS"
+          fi
+          export KEY_PASS
+
+          mapfile -t UNSIGNED_APKS < <(find app/build/outputs/apk -type f -name '*-unsigned.apk' | sort)
+          if [ "${#UNSIGNED_APKS[@]}" -ne 1 ]; then
+            echo "::error::Expected one universal unsigned APK, found ${#UNSIGNED_APKS[@]}."
+            find app/build/outputs/apk -maxdepth 7 -type f -print || true
+            exit 1
+          fi
+
+          APK="${UNSIGNED_APKS[0]}"
+          ALIGNED="${APK%.apk}-aligned.apk"
+          SIGNED="${APK%-unsigned.apk}-signed.apk"
+
+          if "$BUILD_TOOLS/zipalign" -c 4 "$APK" >/dev/null 2>&1; then
+            cp "$APK" "$ALIGNED"
+          else
+            "$BUILD_TOOLS/zipalign" -f -P 16 4 "$APK" "$ALIGNED"
+          fi
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE_FILE" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASS \
+            --key-pass env:KEY_PASS \
+            --out "$SIGNED" \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose "$SIGNED"
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$SIGNED"
+          mkdir -p dist
+          cp "$SIGNED" dist/ZUNO-16.0.21-Gms-Mobile-Universal-signed.apk
+          rm -f "$ALIGNED" "${SIGNED}.idsig"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: ZUNO-16.0.21-Gms-Mobile-Universal-signed
+          path: dist/ZUNO-16.0.21-Gms-Mobile-Universal-signed.apk
+          if-no-files-found: error
+          retention-days: 14

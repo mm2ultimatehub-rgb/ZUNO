@@ -180,7 +180,7 @@ fun AppearanceSettings(navController: NavController) {
     val (playerDesignStyle, onPlayerDesignStyleChange) =
         rememberEnumPreference(
             PlayerDesignStyleKey,
-            defaultValue = PlayerDesignStyle.V4,
+            defaultValue = PlayerDesignStyle.V11,
         )
     val (showPlayerVolumeBar, onShowPlayerVolumeBarChange) =
         rememberPreference(
@@ -210,13 +210,13 @@ fun AppearanceSettings(navController: NavController) {
     val (miniPlayerBackground, onMiniPlayerBackgroundChange) =
         rememberEnumPreference(
             MiniPlayerBackgroundStyleKey,
-            defaultValue = MiniPlayerBackgroundStyle.THEME,
+            defaultValue = MiniPlayerBackgroundStyle.GLASS,
         )
     val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
     val (navigationBarBackground, onNavigationBarBackgroundChange) =
         rememberEnumPreference(
             NavigationBarBackgroundStyleKey,
-            defaultValue = NavigationBarBackgroundStyle.THEME,
+            defaultValue = NavigationBarBackgroundStyle.GLASS,
         )
     val (navigationBarMode, onNavigationBarModeChange) =
         rememberEnumPreference(

@@ -117,6 +117,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.LocalAnimationsDisabled
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
@@ -146,32 +147,24 @@ internal fun v11PaletteFrom(
     darkTheme: Boolean,
     fallback: ColorScheme,
 ): V11Palette {
-    if (seeds == null) {
-        return V11Palette(
-            field = fallback.surfaceContainerLowest,
-            onField = fallback.onSurface,
-            accent = fallback.primary,
-            onAccent = fallback.onPrimary,
-            ambient = fallback.secondaryContainer,
-        )
+    val artworkAmbient = seeds?.second?.toHct()?.let { seed ->
+        seed.withTone(if (darkTheme) 25.0 else 88.0).toColor()
     }
-    val primary = seeds.first.toHct()
-    val secondary = seeds.second.toHct()
     return if (darkTheme) {
         V11Palette(
-            field = primary.withTone(10.0).toColor(),
-            onField = primary.withTone(92.0).toColor(),
-            accent = primary.withTone(80.0).toColor(),
-            onAccent = primary.withTone(20.0).toColor(),
-            ambient = secondary.withTone(28.0).toColor(),
+            field = ZunoBrandColors.CanvasRaised,
+            onField = ZunoBrandColors.TextPrimary,
+            accent = ZunoBrandColors.Aqua,
+            onAccent = Color(0xFF06282A),
+            ambient = artworkAmbient ?: fallback.secondaryContainer,
         )
     } else {
         V11Palette(
-            field = primary.withTone(96.0).toColor(),
-            onField = primary.withTone(10.0).toColor(),
-            accent = primary.withTone(40.0).toColor(),
-            onAccent = primary.withTone(100.0).toColor(),
-            ambient = secondary.withTone(86.0).toColor(),
+            field = Color(0xFFF2FAF9),
+            onField = Color(0xFF102426),
+            accent = ZunoBrandColors.AquaDeep,
+            onAccent = Color.White,
+            ambient = artworkAmbient ?: fallback.secondaryContainer,
         )
     }
 }

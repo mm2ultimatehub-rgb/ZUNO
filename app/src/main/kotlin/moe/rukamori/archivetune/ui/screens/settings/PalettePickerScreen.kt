@@ -140,6 +140,7 @@ import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.constants.CustomThemeColorKey
 import moe.rukamori.archivetune.constants.DynamicThemeKey
 import moe.rukamori.archivetune.ui.component.IconButton
@@ -320,10 +321,10 @@ object ThemePalettes {
         ThemePalette(
             id = "default",
             nameResId = R.string.palette_default,
-            primary = Color(0xFFED5564),
-            secondary = Color(0xFFED5564),
-            tertiary = Color(0xFFED5564),
-            neutral = Color(0xFFED5564),
+            primary = ZunoBrandColors.Aqua,
+            secondary = ZunoBrandColors.AquaDeep,
+            tertiary = ZunoBrandColors.AquaBright,
+            neutral = Color(0xFF1A2B2E),
         )
 
     val OceanBlue =

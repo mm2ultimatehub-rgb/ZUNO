@@ -300,6 +300,7 @@ import moe.rukamori.archivetune.ui.menu.YouTubeSongMenu
 import moe.rukamori.archivetune.ui.player.BottomSheetPlayer
 import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import moe.rukamori.archivetune.branding.ZunoLogoImage
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.ui.screens.library.LibraryHeaderContentPadding
 import moe.rukamori.archivetune.ui.screens.LOGIN_ROUTE
 import moe.rukamori.archivetune.ui.screens.LOGIN_URL_ARGUMENT
@@ -781,9 +782,9 @@ class MainActivity : ComponentActivity() {
                     it != presentedUpdateVersion && Updater.isUpdateAvailable(it, BuildConfig.VERSION_NAME)
             }
 
-            val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+            val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = false)
             val customThemeColorValue by rememberPreference(CustomThemeColorKey, defaultValue = "default")
-            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
             val defaultDisableAnimations = remember(this@MainActivity) { applicationContext.isLowRamDevice() }
             val disableAnimations by rememberPreference(
                 DisableAnimationsKey,
@@ -993,7 +994,7 @@ class MainActivity : ComponentActivity() {
                     val floatingBarsHazeState = rememberHazeState()
                     val navigationBarBackgroundStyle by rememberEnumPreference(
                         key = NavigationBarBackgroundStyleKey,
-                        defaultValue = NavigationBarBackgroundStyle.THEME,
+                        defaultValue = NavigationBarBackgroundStyle.GLASS,
                     )
                     val navigationBarMode by rememberEnumPreference(
                         key = NavigationBarModeKey,
@@ -3360,9 +3361,9 @@ private fun TopAppBarBrand() {
     val badgeColor by animateColorAsState(
         targetValue =
             if (isPlaying) {
-                MaterialTheme.colorScheme.primary
+                ZunoBrandColors.Aqua.copy(alpha = 0.30f)
             } else {
-                MaterialTheme.colorScheme.primaryContainer
+                ZunoBrandColors.SurfaceRaised
             },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "brandBadgeColor",
@@ -3376,13 +3377,13 @@ private fun TopAppBarBrand() {
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(EditorialMorphShape(morph, morphProgress))
                     .background(badgeColor),
         ) {
             ZunoLogoImage(
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(36.dp),
             )
         }
         Text(
@@ -3403,11 +3404,10 @@ private fun TranslucentTopAppBarIconButton(
         onClick = onClick,
         colors =
             IconButtonDefaults.iconButtonColors(
-                containerColor =
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(
-                        alpha = TopAppBarIconButtonContainerAlpha,
-                    ),
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = ZunoBrandColors.SurfaceRaised.copy(
+                    alpha = TopAppBarIconButtonContainerAlpha,
+                ),
+                contentColor = ZunoBrandColors.TextPrimary,
             ),
         content = content,
     )

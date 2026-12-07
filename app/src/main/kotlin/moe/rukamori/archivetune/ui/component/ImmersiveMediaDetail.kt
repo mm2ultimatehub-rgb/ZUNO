@@ -83,6 +83,7 @@ import coil3.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.ui.theme.PlayerColorExtractor
 import moe.rukamori.archivetune.ui.theme.extractThemeColor
 import moe.rukamori.archivetune.ui.utils.YtimgResizePolicy
@@ -154,21 +155,13 @@ private fun immersiveDetailColorsFor(
         } else {
             lerp(surface, seed, 0.12f)
         }
-    val contrastTarget = if (isDark) Color.White else Color.Black
-    var accent = lerp(seed, contrastTarget, 0.28f)
-    var step = 0
-    while (contrastRatio(accent, backdrop) < ImmersiveMinAccentContrast && step < 6) {
-        accent = lerp(accent, contrastTarget, 0.25f)
-        step++
-    }
-    val onAccent = if (accent.luminance() > 0.42f) Color.Black else Color.White
-
+    // Album artwork controls the atmosphere, while action color remains unmistakably ZUNO.
     return ImmersiveDetailColors(
         backdrop = backdrop,
         content = onSurface,
         contentVariant = onSurfaceVariant,
-        accent = accent,
-        onAccent = onAccent,
+        accent = ZunoBrandColors.Aqua,
+        onAccent = ZunoBrandColors.Canvas,
     )
 }
 

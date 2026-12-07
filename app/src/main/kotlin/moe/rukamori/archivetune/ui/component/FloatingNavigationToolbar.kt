@@ -12,6 +12,7 @@ package moe.rukamori.archivetune.ui.component
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -40,12 +41,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import dev.chrisbanes.haze.HazeState
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.constants.FloatingBarJunctionCornerRadius
 import moe.rukamori.archivetune.constants.FloatingBarOuterCornerRadius
 import moe.rukamori.archivetune.constants.FloatingBarStandaloneCornerRadius
@@ -96,7 +99,7 @@ fun FloatingNavigationToolbar(
         }
     val navigationContainerColor =
         if (backgroundStyle == NavigationBarBackgroundStyle.THEME) {
-            if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+            if (pureBlack) Color.Black else ZunoBrandColors.Surface
         } else {
             Color.Transparent
         }
@@ -113,7 +116,18 @@ fun FloatingNavigationToolbar(
                 Modifier
                     .widthIn(max = NavigationBarMaxWidth)
                     .fillMaxWidth()
-                    .height(NavigationBarHeight),
+                    .height(NavigationBarHeight)
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.28f),
+                                ZunoBrandColors.Aqua.copy(alpha = 0.26f),
+                                Color.White.copy(alpha = 0.05f),
+                            ),
+                        ),
+                        shape = navigationShape,
+                    ),
             shape = navigationShape,
             color = navigationContainerColor,
             tonalElevation = NavigationBarDefaults.Elevation,

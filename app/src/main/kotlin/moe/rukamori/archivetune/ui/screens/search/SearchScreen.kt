@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -66,6 +67,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
+import moe.rukamori.archivetune.branding.ZunoBrandColors
+import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.repository.moodAndGenresArtworkKey
@@ -188,6 +191,39 @@ fun SearchScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
+            item(
+                span = StaggeredGridItemSpan.FullLine,
+                key = "zuno_discover_header",
+                contentType = "zuno_discover_header",
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 4.dp)
+                        .zunoGlassSurface(RoundedCornerShape(24.dp))
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(
+                        text = "ZUNO / DISCOVER",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = ZunoBrandColors.AquaBright,
+                    )
+                    Text(
+                        text = stringResource(R.string.explore),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = ZunoBrandColors.TextPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.zuno_home_tagline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZunoBrandColors.TextSecondary,
+                    )
+                }
+            }
+
             item(
                 span = StaggeredGridItemSpan.FullLine,
                 key = "search_field",

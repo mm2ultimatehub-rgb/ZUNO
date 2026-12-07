@@ -8,11 +8,30 @@
 package moe.rukamori.archivetune.ui.screens
 
 import android.net.Uri
+import moe.rukamori.archivetune.branding.zunoGlassSurface
+import moe.rukamori.archivetune.branding.ZunoBrandColors
+import moe.rukamori.archivetune.branding.ZunoLogoImage
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import kotlin.math.sin
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -367,6 +386,17 @@ private fun HomeContent(
                             .fillMaxWidth()
                             .align(Alignment.TopCenter),
                 ) {
+                    item(
+                        key = "zuno_brand_hero",
+                        contentType = "zuno_brand_hero",
+                    ) {
+                        ZunoHomeHero(
+                            mediaMetadata = mediaMetadata,
+                            isPlaying = isPlaying,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+
                     if (uiState.showCategoryChips) {
                         item(
                             key = "home_category_chips",
@@ -681,6 +711,141 @@ private fun HomeContent(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ZunoHomeHero(
+    mediaMetadata: MediaMetadata?,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val logoScale by animateFloatAsState(
+        targetValue = if (isPlaying) 1.06f else 1f,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "zunoHomeLogoScale",
+    )
+
+    val waveformTransition = rememberInfiniteTransition(label = "zunoWaveform")
+    val waveformPhase by waveformTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2831855f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "zunoWaveformPhase",
+    )
+    val title = if (isPlaying && mediaMetadata != null) {
+        mediaMetadata.title
+    } else {
+        stringResource(R.string.zuno_home_tagline)
+    }
+    val subtitle = if (isPlaying && mediaMetadata != null) {
+        stringResource(R.string.now_playing)
+    } else {
+        stringResource(R.string.app_name)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .height(166.dp)
+            .zunoGlassSurface(RoundedCornerShape(30.dp)),
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRect(
+                Brush.radialGradient(
+                    colors = listOf(
+                        ZunoBrandColors.Aqua.copy(alpha = if (isPlaying) 0.25f else 0.16f),
+                        ZunoBrandColors.AquaDeep.copy(alpha = 0.08f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(size.width * 0.88f, size.height * 0.42f),
+                    radius = size.width * 0.66f,
+                ),
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.055f),
+                radius = size.height * 0.47f,
+                center = Offset(size.width * 0.87f, size.height * 0.52f),
+                style = Stroke(width = size.height * 0.012f),
+            )
+            val barCount = 22
+            repeat(barCount) { index ->
+                val normalized = index / (barCount - 1f)
+                val variation = ((index * 13) % 11) / 11f
+                val pulse = ((sin((index * 0.72f + waveformPhase).toDouble()).toFloat()) + 1f) / 2f
+                val strength = if (isPlaying) 0.24f + pulse * 0.62f else 0.18f + variation * 0.30f
+                val barHeight = size.height * strength
+                val x = size.width * (0.57f + normalized * 0.38f)
+                drawRoundRect(
+                    color = ZunoBrandColors.AquaBright.copy(
+                        alpha = (0.10f + (if (isPlaying) pulse else variation) * 0.16f) * if (isPlaying) 1f else 0.72f,
+                    ),
+                    topLeft = Offset(x, size.height * 0.79f - barHeight / 2f),
+                    size = androidx.compose.ui.geometry.Size(
+                        width = size.width * 0.006f,
+                        height = barHeight,
+                    ),
+                    cornerRadius = CornerRadius(size.width * 0.008f),
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "ZUNO  /  MUSIC SPACE",
+                    color = ZunoBrandColors.AquaBright,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    text = title,
+                    color = ZunoBrandColors.TextPrimary,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    text = subtitle,
+                    color = ZunoBrandColors.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(84.dp)
+                    .graphicsLayer {
+                        scaleX = logoScale
+                        scaleY = logoScale
+                    }
+                    .zunoGlassSurface(RoundedCornerShape(24.dp)),
+            ) {
+                ZunoLogoImage(
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(9.dp),
+                )
             }
         }
     }
