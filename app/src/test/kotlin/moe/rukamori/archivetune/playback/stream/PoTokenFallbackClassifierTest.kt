@@ -7,6 +7,7 @@ package moe.rukamori.archivetune.playback.stream
 
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiException
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiFailureKind
+import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
 import moe.rukamori.archivetune.utils.potoken.PoTokenException
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,6 +28,11 @@ class PoTokenFallbackClassifierTest {
         )
 
         assertTrue(IllegalStateException("Playback resolution failed", cause).containsPoTokenFailure())
+    }
+
+    @Test
+    fun detectsUnavailableBotGuardWebView() {
+        assertTrue(BrokenWebViewException("WebView JavaScript engine is unavailable").containsPoTokenFailure())
     }
 
     @Test
