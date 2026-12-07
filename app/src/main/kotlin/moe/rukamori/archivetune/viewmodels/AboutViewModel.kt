@@ -263,14 +263,14 @@ class AboutViewModel
         private var contributorsJob: Job? = null
         private var translationContributorsJob: Job? = null
         private var dependencyLicensesJob: Job? = null
-        private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Loading
+        private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Empty
         private var translationContributorsState: AboutTranslationContributorsUiState =
             AboutTranslationContributorsUiState.Loading
         private var dependencyLicensesState: AboutDependencyLicensesUiState = AboutDependencyLicensesUiState.Loading
         private var activeDialog = AboutDialog.NONE
 
         init {
-            loadContributors()
+            updateState()
         }
 
         fun retryContributors() {
@@ -426,12 +426,6 @@ class AboutViewModel
                             url = "https://github.com/mm2ultimatehub-rgb/ZUNO",
                             emphasis = AboutLinkEmphasis.PRIMARY,
                         ),
-                        AboutLinkUiModel(
-                            id = "original_source",
-                            iconResId = R.drawable.github,
-                            labelResId = R.string.about_original_source,
-                            url = "https://github.com/rukamori/ArchiveTune",
-                        ),
                     ),
                 leadDeveloper =
                     TeamMember(
@@ -450,121 +444,7 @@ class AboutViewModel
                             ),
                     ),
                 collaborators = TeamMemberCollection.of(),
-                respecters =
-                    TeamMemberCollection.of(
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/89002922?v=4",
-                            name = "Miko",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/mikooochi",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/mikooochi",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/195509093?v=4",
-                            name = "Shino",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/shinonatsukii",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/shinonatsukii",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/93458424?v=4",
-                            name = "WTTexe",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/Windowstechtips",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/Windowstechtips",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/203143605?v=4",
-                            name = "Yuki/Reze",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/4nx3b",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/4nx3b",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/80542861?v=4",
-                            name = "MO AGAMY",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/mostafaalagamy",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/mostafaalagamy",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/110614797?v=4",
-                            name = "Zion Huang",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/z-huang",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/z-huang",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = "https://avatars.githubusercontent.com/u/26746725?v=4",
-                            name = "Boidushya",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = "https://github.com/boidushya",
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/boidushya",
-                                ),
-                            ),
-                        ),
-                        TeamMember(
-                            avatarUrl = LrcRedAvatarUri,
-                            name = "lrc.red",
-                            positionResId = R.string.about_position_original_contributor,
-                            profileUrl = LrcRedUrl,
-                            links = AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "website",
-                                    iconResId = R.drawable.website,
-                                    labelResId = R.string.about_content_desc_website,
-                                    url = LrcRedUrl,
-                                ),
-                            ),
-                        ),
-                    ),
+                respecters = TeamMemberCollection.of(),
                 contributorsState = contributorsState,
                 contributorsReadMoreUrl = ContributorsReadMoreUrl,
                 activeDialog = activeDialog,
