@@ -82,7 +82,7 @@ fun buildSettingsContent(
         SettingsItem(
             key = "canvas",
             icon = painterResource(R.drawable.motion_photos_on),
-            title = stringResource(R.string.archivetune_canvas),
+            title = stringResource(R.string.zuno_canvas),
             subtitle = stringResource(R.string.canvas_settings_subtitle),
             accentColor = MaterialTheme.colorScheme.tertiary,
             onClick = { navController.navigate("settings/canvas") },
