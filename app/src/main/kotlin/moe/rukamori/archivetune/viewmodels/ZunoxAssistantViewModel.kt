@@ -72,6 +72,11 @@ class ZunoxAssistantViewModel
                             "Add your Gemini API key in Settings > AI Integration first.",
                         )
                     }
+                    if (settings.selectedModel.isBlank()) {
+                        throw IllegalStateException(
+                            "Open Settings > AI Integration, fetch Gemini models, choose one and test the connection.",
+                        )
+                    }
 
                     val config = settings.toServiceConfig()
                     val conversation = updatedMessages
