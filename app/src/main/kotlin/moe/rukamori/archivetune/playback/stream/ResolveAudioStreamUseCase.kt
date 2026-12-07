@@ -37,6 +37,7 @@ import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiNetworkConfigu
 import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.dataStore
 import moe.rukamori.archivetune.utils.potoken.BotGuardTokenGenerator
+import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
 import moe.rukamori.archivetune.utils.potoken.PoTokenException
 import moe.rukamori.archivetune.utils.toPlaybackAuthState
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -670,6 +671,7 @@ internal fun Throwable.containsPoTokenFailure(): Boolean {
     var current: Throwable? = this
     while (current != null && visited.add(current)) {
         if (current is PoTokenException) return true
+        if (current is BrokenWebViewException) return true
         if (current is YoutubeiException && current.kind == YoutubeiFailureKind.PO_TOKEN) return true
         current = current.cause
     }
