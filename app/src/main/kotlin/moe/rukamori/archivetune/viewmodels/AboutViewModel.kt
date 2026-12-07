@@ -250,7 +250,6 @@ sealed interface AboutScreenEffect {
 class AboutViewModel
     @Inject
     constructor(
-        private val fetchAboutContributors: FetchAboutContributorsUseCase,
         private val fetchTranslationContributors: FetchAboutTranslationContributorsUseCase,
         private val fetchDependencyLicenses: FetchAboutDependencyLicensesUseCase,
     ) : ViewModel() {
@@ -260,7 +259,6 @@ class AboutViewModel
         private val _effects = MutableSharedFlow<AboutScreenEffect>(extraBufferCapacity = 1)
         val effects = _effects.asSharedFlow()
 
-        private var contributorsJob: Job? = null
         private var translationContributorsJob: Job? = null
         private var dependencyLicensesJob: Job? = null
         private var contributorsState: AboutContributorsUiState = AboutContributorsUiState.Empty
@@ -271,10 +269,6 @@ class AboutViewModel
 
         init {
             updateState()
-        }
-
-        fun retryContributors() {
-            loadContributors(force = true)
         }
 
         fun openTranslationContributors() {
@@ -305,106 +299,6 @@ class AboutViewModel
         fun openUri(uri: String) {
             if (uri.isBlank()) return
             _effects.tryEmit(AboutScreenEffect.OpenUri(uri))
-        }
-
-        private fun loadContributors(force: Boolean = false) {
-            if (!force && contributorsJob?.isActive == true) return
-            contributorsJob?.cancel()
-            contributorsState = AboutContributorsUiState.Loading
-            updateState()
-            contributorsJob =
-                viewModelScope.launch {
-                    contributorsState =
-                        try {
-                            fetchAboutContributors()
-                                .fold(
-                                    onSuccess = { contributors ->
-                                        val contributorUiModels =
-                                            contributors
-                                                .take(MaxDisplayedContributors)
-                                                .toUiCollection()
-                                        if (contributorUiModels.isEmpty) {
-                                            AboutContributorsUiState.Empty
-                                        } else {
-                                            AboutContributorsUiState.Success(contributorUiModels)
-                                        }
-                                    },
-                                    onFailure = {
-                                        AboutContributorsUiState.Error(R.string.error_unknown)
-                                    },
-                                )
-                        } catch (throwable: Throwable) {
-                            if (throwable is CancellationException) throw throwable
-                            AboutContributorsUiState.Error(R.string.error_unknown)
-                        }
-                    updateState()
-                }
-        }
-
-        private fun loadTranslationContributors(force: Boolean = false) {
-            if (translationContributorsJob?.isActive == true) return
-            if (!force &&
-                (translationContributorsState is AboutTranslationContributorsUiState.Success ||
-                    translationContributorsState is AboutTranslationContributorsUiState.Empty)
-            ) return
-            translationContributorsState = AboutTranslationContributorsUiState.Loading
-            updateState()
-            translationContributorsJob =
-                viewModelScope.launch {
-                    translationContributorsState =
-                        try {
-                            fetchTranslationContributors()
-                                .fold(
-                                    onSuccess = { contributors ->
-                                        val contributorUiModels = contributors.toUiCollection()
-                                        if (contributorUiModels.isEmpty) {
-                                            AboutTranslationContributorsUiState.Empty
-                                        } else {
-                                            AboutTranslationContributorsUiState.Success(contributorUiModels)
-                                        }
-                                    },
-                                    onFailure = {
-                                        AboutTranslationContributorsUiState.Error(R.string.about_translation_contributors_error)
-                                    },
-                                )
-                        } catch (throwable: Throwable) {
-                            if (throwable is CancellationException) throw throwable
-                            AboutTranslationContributorsUiState.Error(R.string.about_translation_contributors_error)
-                        }
-                    updateState()
-                }
-        }
-
-        private fun loadDependencyLicenses(force: Boolean = false) {
-            if (!force && dependencyLicensesJob?.isActive == true) return
-            if (!force && dependencyLicensesState is AboutDependencyLicensesUiState.Success) return
-            dependencyLicensesJob?.cancel()
-            dependencyLicensesState = AboutDependencyLicensesUiState.Loading
-            updateState()
-            dependencyLicensesJob =
-                viewModelScope.launch {
-                    dependencyLicensesState =
-                        try {
-                            fetchDependencyLicenses()
-                                .fold(
-                                    onSuccess = { licenses ->
-                                        val licenseUiModels = licenses.toUiCollection()
-                                        if (licenseUiModels.isEmpty) {
-                                            AboutDependencyLicensesUiState.Empty
-                                        } else {
-                                            AboutDependencyLicensesUiState.Success(licenseUiModels)
-                                        }
-                                    },
-                                    onFailure = {
-                                        AboutDependencyLicensesUiState.Error(R.string.error_unknown)
-                                    },
-                                )
-                        } catch (throwable: Throwable) {
-                            if (throwable is CancellationException) throw throwable
-                            AboutDependencyLicensesUiState.Error(R.string.error_unknown)
-                        }
-                    updateState()
-                }
         }
 
         private fun updateState() {
