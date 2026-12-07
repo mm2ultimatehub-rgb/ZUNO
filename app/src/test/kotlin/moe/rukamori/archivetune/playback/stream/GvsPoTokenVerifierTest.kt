@@ -24,7 +24,7 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() })
             val verifier = verifier(minter, googleVideo)
 
-            val stream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val stream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             assertEquals("video-2", stream.url.queryParameter("pot"))
             assertEquals(listOf(1L), minter.replacedGenerations)
@@ -38,7 +38,7 @@ class GvsPoTokenVerifierTest {
             val verifier = verifier(minter, googleVideo)
 
             verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
-            val secondStream = checkNotNull(verifier.verify(OTHER_STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val secondStream = verifier.verify(OTHER_STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             assertEquals("video-1", secondStream.url.queryParameter("pot"))
             assertEquals(1, googleVideo.requests.size)
@@ -50,11 +50,11 @@ class GvsPoTokenVerifierTest {
             val minter = FakeMinter(goodGenerations = setOf(1L))
             val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() })
             val verifier = verifier(minter, googleVideo)
-            val playingStream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val playingStream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             minter.goodGenerations = setOf(2L)
             verifier.reportRejected(playingStream.minterGeneration, playingStream.binding)
-            val retriedStream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val retriedStream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             assertEquals("video-2", retriedStream.url.queryParameter("pot"))
             assertEquals(listOf(1L), minter.replacedGenerations)
@@ -67,7 +67,7 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() }, reachable = false)
             val verifier = verifier(minter, googleVideo)
 
-            val stream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val stream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
             googleVideo.reachable = true
             verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
@@ -83,8 +83,8 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() })
             val verifier = verifier(minter, googleVideo)
 
-            val shortStream = checkNotNull(verifier.verify(STREAM_URL, SHORT_CONTENT_LENGTH, minter::mint))
-            val songStream = checkNotNull(verifier.verify(OTHER_STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val shortStream = verifier.verify(STREAM_URL, SHORT_CONTENT_LENGTH, minter::mint)
+            val songStream = verifier.verify(OTHER_STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             assertEquals("video-1", shortStream.url.queryParameter("pot"))
             assertEquals("video-2", songStream.url.queryParameter("pot"))
@@ -97,7 +97,7 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() })
             val verifier = verifier(minter, googleVideo)
 
-            val stream = checkNotNull(verifier.verify(STREAM_URL, UNKNOWN_CONTENT_LENGTH, minter::mint))
+            val stream = verifier.verify(STREAM_URL, UNKNOWN_CONTENT_LENGTH, minter::mint)
 
             assertEquals("video-2", stream.url.queryParameter("pot"))
             assertTrue(googleVideo.requests.all { it.first >= UNCHECKED_PREFIX_BYTES })
@@ -110,24 +110,10 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { setOf("session-1") })
             val verifier = verifier(minter, googleVideo)
 
-            val stream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
+            val stream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
 
             assertEquals("session-1", stream.url.queryParameter("pot"))
             assertEquals(GvsPoTokenBinding.SESSION, stream.binding)
-            assertEquals(emptyList<Long>(), minter.replacedGenerations)
-        }
-
-    @Test
-    fun keepsOriginalStreamWhenPoTokenGenerationIsUnavailable() =
-        runBlocking {
-            val minter = FakeMinter(goodGenerations = emptySet())
-            val googleVideo = FakeGoogleVideo(acceptedTokens = { minter.acceptedVideoTokens() })
-            val verifier = verifier(minter, googleVideo)
-
-            val stream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, mint = { null })
-
-            assertEquals(null, stream)
-            assertEquals(0, googleVideo.requests.size)
             assertEquals(emptyList<Long>(), minter.replacedGenerations)
         }
 
