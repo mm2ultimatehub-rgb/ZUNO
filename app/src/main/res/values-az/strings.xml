@@ -34,4 +34,6 @@
     <string name="send_to_zuno_music">ZUNO Music-ə göndər</string>
     <string name="zuno_music_app_not_installed">ZUNO Music quraşdırılmayıb.</string>
     <string name="zuno_home_tagline">Səslərdən ibarət kiçik bir kainat</string>
+    <string name="updates_status_newer_build_title">Quraşdırılmış versiya daha yenidir</string>
+    <string name="updates_status_newer_build_desc">Bu versiya ən son rəsmi buraxılışdan yenidir. Artıq daha yeni quruluşdan istifadə edirsən; yeniləmə lazım deyil.</string>
 </resources>
