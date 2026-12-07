@@ -35,7 +35,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -106,7 +105,7 @@ fun ZunoxAssistantScreen(navController: NavController) {
                 modifier = Modifier.size(224.dp),
             )
             Text(
-                text = if (isListening) "LISTENING" else "TAP TO WAKE ZUNOX",
+                text = if (isListening) "PULSE ACTIVE" else "TAP TO WAKE ZUNOX",
                 color = Color(0xFF9ADCE8),
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
@@ -148,7 +147,7 @@ fun ZunoxAssistantScreen(navController: NavController) {
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth().clickable {
                             messages.add(ZunoxMessage(suggestion, true))
-                            messages.add(ZunoxMessage("I can help plan that. Music recommendations will become available when ZUNO's AI service is connected.", false))
+                            messages.add(ZunoxMessage("I can help shape that listening session. Live recommendations will unlock when ZUNO's AI provider is connected.", false))
                         },
                     ) {
                         Text(suggestion, color = Color(0xFFBDECF3), modifier = Modifier.padding(13.dp), style = MaterialTheme.typography.bodySmall)
@@ -179,7 +178,7 @@ fun ZunoxAssistantScreen(navController: NavController) {
                     val message = draft.trim()
                     if (message.isNotEmpty()) {
                         messages.add(ZunoxMessage(message, true))
-                        messages.add(ZunoxMessage("I'm here. The chat interface is ready; connect a ZUNO AI provider to enable live answers.", false))
+                        messages.add(ZunoxMessage("I'm here. The chat is ready; connect a ZUNO AI provider to enable live answers.", false))
                         draft = ""
                     }
                 },
