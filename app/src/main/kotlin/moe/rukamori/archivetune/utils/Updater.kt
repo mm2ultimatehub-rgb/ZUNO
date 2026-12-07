@@ -215,6 +215,15 @@ object Updater {
         }
     }
 
+    internal fun isCurrentVersionNewerThanLatest(
+        currentVersion: String,
+        latestVersion: String,
+    ): Boolean {
+        val current = parseSemVerOrNull(currentVersion) ?: return false
+        val latest = parseSemVerOrNull(latestVersion) ?: return false
+        return current > latest
+    }
+
     internal fun findLatestRelease(releases: List<ReleaseInfo>): ReleaseInfo? {
         if (releases.isEmpty()) return null
         val parsed =
