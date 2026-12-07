@@ -37,6 +37,50 @@ class BotGuardHttpTest {
         }
 
     @Test
+    fun followsTrustedRedirectChainLongerThanThePreviousLimit() =
+        runBlocking {
+            val google =
+                FakeGoogle { request ->
+                    val hop = request.url.queryParameter("hop")?.toInt() ?: 0
+                    if (hop >= 6) {
+                        ok(request, "challenge page after six redirects")
+                    } else {
+                        val nextHost =
+                            when (hop % 3) {
+                                0 -> "www.google.com"
+                                1 -> "www.gstatic.com"
+                                else -> "www.youtube.com"
+                            }
+                        redirect(request, "https://$nextHost/token/challenge?hop=${hop + 1}")
+                    }
+                }
+
+            assertEquals(
+                "challenge page after six redirects",
+                google.botGuardHttp().fetch(CHALLENGE_PAGE_URL),
+            )
+            assertEquals(7, google.requests.size)
+        }
+
+    @Test
+    fun detectsAnExactRedirectLoopBeforeUsingTheFullHopBudget() =
+        runBlocking {
+            val google =
+                FakeGoogle { request ->
+                    if (request.url.queryParameter("loop") == "1") {
+                        redirect(request, "https://www.youtube.com/?hl=en&loop=1")
+                    } else {
+                        redirect(request, "https://www.youtube.com/?hl=en&loop=1")
+                    }
+                }
+
+            val failure = google.fetchFailure(CHALLENGE_PAGE_URL)
+
+            assertTrue(failure.message.orEmpty(), failure.message.orEmpty().contains("loop"))
+            assertEquals(2, google.requests.size)
+        }
+
+    @Test
     fun stopsAtConsentInterstitialInsteadOfBouncingUntilTheHttpClientGivesUp() =
         runBlocking {
             val google =
