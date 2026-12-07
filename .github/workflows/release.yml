@@ -22,6 +22,8 @@ jobs:
 
       - name: Check version and Tag
         id: check_version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f app/build.gradle.kts ]; then
             echo "Error: app/build.gradle.kts does not exist"
