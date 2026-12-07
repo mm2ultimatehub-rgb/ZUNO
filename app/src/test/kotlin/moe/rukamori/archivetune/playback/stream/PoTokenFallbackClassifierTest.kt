@@ -7,6 +7,7 @@ package moe.rukamori.archivetune.playback.stream
 
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiException
 import moe.rukamori.archivetune.morideobfuscator.youtubei.YoutubeiFailureKind
+import moe.rukamori.archivetune.utils.YTPlayerUtils
 import moe.rukamori.archivetune.utils.potoken.BrokenWebViewException
 import moe.rukamori.archivetune.utils.potoken.PoTokenException
 import org.junit.Assert.assertFalse
@@ -33,6 +34,20 @@ class PoTokenFallbackClassifierTest {
     @Test
     fun detectsUnavailableBotGuardWebView() {
         assertTrue(BrokenWebViewException("WebView JavaScript engine is unavailable").containsPoTokenFailure())
+    }
+
+    @Test
+    fun detectsClassifiedYoutubeBotDetectionEvenWhenTokenFailureWasBestEffort() {
+        val failure = YTPlayerUtils.BotDetectionPlaybackException(
+            videoId = "test-video",
+            clients = setOf("MWEB"),
+            cause = YoutubeiException(
+                kind = YoutubeiFailureKind.LOGIN_REQUIRED,
+                message = "Sign in to confirm you are not a bot",
+            ),
+        )
+
+        assertTrue(failure.containsPoTokenFailure())
     }
 
     @Test
