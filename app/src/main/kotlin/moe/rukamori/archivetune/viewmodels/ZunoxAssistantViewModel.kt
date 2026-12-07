@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,12 +86,9 @@ class ZunoxAssistantViewModel
                             val role = if (item.fromUser) "User" else "Zunox"
                             "$role: ${item.text}"
                         }
-                    val response = AiTextService.complete(
+                    val response = completeWithTransientRetry(
                         config = config,
-                        systemPrompt = ZunoxSystemPrompt,
-                        userPrompt = conversation,
-                        temperature = 0.75,
-                        maxTokens = 1200,
+                        conversation = conversation,
                     ).trim()
 
                     if (response.isBlank()) {
@@ -115,6 +113,42 @@ class ZunoxAssistantViewModel
                     }
                 }
             }
+        }
+
+        private suspend fun completeWithTransientRetry(
+            config: moe.rukamori.archivetune.ai.AiServiceConfig,
+            conversation: String,
+        ): String {
+            var lastError: Exception? = null
+            // Gemini can briefly return 503 while a model is overloaded.
+            // Retry twice with a short backoff; never silently switch models.
+            repeat(3) { attempt ->
+                try {
+                    return AiTextService.complete(
+                        config = config,
+                        systemPrompt = ZunoxSystemPrompt,
+                        userPrompt = conversation,
+                        temperature = 0.75,
+                        maxTokens = 1200,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    lastError = error
+                    val isTemporaryOverload = error.message?.contains("AI API failed (503)") == true
+                    if (!isTemporaryOverload || attempt == 2) {
+                        if (isTemporaryOverload) {
+                            throw IllegalStateException(
+                                "Gemini is temporarily busy (503). Zunox tried again automatically. Please try once more in a minute, or choose another available Gemini model in Settings > AI Integration.",
+                                error,
+                            )
+                        }
+                        throw error
+                    }
+                    delay(if (attempt == 0) 1_200L else 2_400L)
+                }
+            }
+            throw lastError ?: IllegalStateException("Zunox couldn't complete the request.")
         }
 
         companion object {
