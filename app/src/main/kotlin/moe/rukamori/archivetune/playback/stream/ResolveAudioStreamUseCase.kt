@@ -452,6 +452,11 @@ class ResolveAudioStreamUseCase
             authState: PlaybackAuthState,
             primaryFailure: Throwable,
         ): ResolvedAudioStream {
+            val activeAuthState = YouTube.currentPlaybackAuthState()
+            if (activeAuthState.cookie != authState.cookie) {
+                // Do not let a delayed playback request reuse a different account session.
+                throw primaryFailure
+            }
             if (authState.hasLoginCookie) {
                 YouTube.updateAuthState { current ->
                     if (current.cookie == authState.cookie && current.dataSyncId.isNullOrBlank()) {
@@ -648,7 +653,7 @@ class ResolveAudioStreamUseCase
         private fun String.canonicalStreamUrl(): String = toHttpUrlOrNull()?.toString() ?: this
 
         private companion object {
-            val CODECS_PATTERN = Regex("""codecs\\s*=\\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+            val CODECS_PATTERN = Regex("""codecs\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
             const val TAG = "AudioStreamResolver"
             const val STREAM_EXPIRY_SAFETY_MS = 60_000L
             const val MAX_CACHE_ENTRIES = 256
