@@ -246,7 +246,7 @@ fun LyricsV2(
             Color.White
         }
     val lyricAccentColor =
-        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaDeep else ZunoBrandColors.AquaBright
+        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaBright else ZunoBrandColors.AquaDeep
     val lyricsLineBlur = lyricsLineBlurOverride ?: lyricsLineBlurPreference
 
     val inactiveAlpha = 0.35f
@@ -1325,7 +1325,7 @@ private fun AnimatedWordV2(
     val isWordComplete = currentPositionMs >= wordEndMs
     val isWordActive = currentPositionMs in wordStartMs until wordEndMs
     val accentColor =
-        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaDeep else ZunoBrandColors.AquaBright
+        if (textColor.luminance() > 0.5f) ZunoBrandColors.AquaBright else ZunoBrandColors.AquaDeep
     val activeWordBrush =
         remember(accentColor, textColor, isBackground) {
             Brush.linearGradient(
