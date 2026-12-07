@@ -272,7 +272,6 @@ fun buildSettingsContent(
             SettingsHighlight(item = appearance, tone = SettingsTone.Primary, glyph = MaterialShapes.Cookie9Sided),
             SettingsHighlight(item = playback, tone = SettingsTone.Tertiary, glyph = MaterialShapes.Clover4Leaf),
             SettingsHighlight(item = lyrics, tone = SettingsTone.Secondary, glyph = MaterialShapes.Sunny),
-            SettingsHighlight(item = stats, tone = SettingsTone.Neutral, glyph = MaterialShapes.Puffy),
         )
 
     val groups =
@@ -295,24 +294,20 @@ fun buildSettingsContent(
             )
             add(
                 SettingsGroup(
-                    key = "integration",
+                    key = "connections",
                     title = stringResource(R.string.integration),
                     items = listOf(androidAuto, integration, modules, aiIntegration, internet),
                 ),
             )
             add(
                 SettingsGroup(
-                    key = "storage",
-                    title = stringResource(R.string.storage),
-                    items = listOf(storage, backupRestore),
-                ),
-            )
-            add(
-                SettingsGroup(
-                    key = "about",
+                    key = "more",
                     title = stringResource(R.string.about),
                     items =
                         buildList {
+                            add(stats)
+                            add(storage)
+                            add(backupRestore)
                             add(developerOptions)
                             defaultLinks?.let(::add)
                             updates?.let(::add)
