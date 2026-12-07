@@ -71,44 +71,50 @@ internal fun ZunoPulseVisualizer(
                 val range = Visualizer.getCaptureSizeRange()
                 effect.captureSize = range.last().coerceAtLeast(range.first())
                 effect.setDataCaptureListener(
-                            object : Visualizer.OnDataCaptureListener {
-                                override fun onWaveFormDataCapture(
-                                    visualizer: Visualizer?,
-                                    waveform: ByteArray?,
-                                    samplingRate: Int,
-                                ) = Unit
+                    object : Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(
+                            visualizer: Visualizer?,
+                            waveform: ByteArray?,
+                            samplingRate: Int,
+                        ) = Unit
 
-                                override fun onFftDataCapture(
-                                    visualizer: Visualizer?,
-                                    fft: ByteArray?,
-                                    samplingRate: Int,
-                                ) {
-                                    if (fft == null || fft.size < 8) return
-                                    val binCount = fft.size / 2
-                                    val next = List(ZunoPulseBars) { band ->
-                                        val start = (1.0 * (binCount - 2).coerceAtLeast(1))
-                                            .let { max(1, (it * (band.toDouble() / ZunoPulseBars)).toInt()) }
-                                        val end = max(start + 1, (1.0 * (binCount - 1))
-                                            .let { (it * ((band + 1.0) / ZunoPulseBars)).toInt() })
-                                            .coerceAtMost(binCount - 1)
-                                        var peak = 0f
-                                        for (bin in start until end) {
-                                            val real = fft[bin * 2].toInt()
-                                            val imaginary = fft[bin * 2 + 1].toInt()
-                                            val magnitude = sqrt((real * real + imaginary * imaginary).toFloat())
-                                            peak = max(peak, magnitude)
-                                        }
-                                        (sqrt(peak / 180f) * 0.92f).coerceIn(0.025f, 1f)
+                        override fun onFftDataCapture(
+                            visualizer: Visualizer?,
+                            fft: ByteArray?,
+                            samplingRate: Int,
+                        ) {
+                            if (fft == null || fft.size < 8) return
+                            val binCount = fft.size / 2
+                            val next =
+                                List(ZunoPulseBars) { band ->
+                                    val startBin =
+                                        max(
+                                            1,
+                                            ((binCount - 2).coerceAtLeast(1) * (band.toDouble() / ZunoPulseBars)).toInt(),
+                                        )
+                                    val endBin =
+                                        max(
+                                            startBin + 1,
+                                            ((binCount - 1) * ((band + 1.0) / ZunoPulseBars)).toInt(),
+                                        ).coerceAtMost(binCount - 1)
+                                    var peak = 0f
+                                    for (bin in startBin until endBin) {
+                                        val real = fft[bin * 2].toInt()
+                                        val imaginary = fft[bin * 2 + 1].toInt()
+                                        val magnitude = sqrt((real * real + imaginary * imaginary).toFloat())
+                                        peak = max(peak, magnitude)
                                     }
-                                    mainHandler.post {
-                                        if (!disposed) capturedLevels = next
-                                    }
+                                    (sqrt(peak / 180f) * 0.92f).coerceIn(0.025f, 1f)
                                 }
-                            },
-                            (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1),
-                            false,
-                            true,
-                        )
+                            mainHandler.post {
+                                if (!disposed) capturedLevels = next
+                            }
+                        }
+                    },
+                    (Visualizer.getMaxCaptureRate() / 2).coerceAtLeast(1),
+                    false,
+                    true,
+                )
                 effect.enabled = true
             } catch (_: SecurityException) {
                 visualizer?.release()
