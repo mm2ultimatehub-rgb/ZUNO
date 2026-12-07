@@ -243,7 +243,20 @@ class YoutubeiStreamRepository
                     streamUrl = streamUrl,
                     contentLength = contentLength,
                     mint = {
-                        val tokens = YTPlayerUtils.mintYoutubeiPoTokens(streamMediaId, authState)
+                        val tokens =
+                            try {
+                                YTPlayerUtils.mintYoutubeiPoTokens(streamMediaId, authState)
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (failure: Exception) {
+                                // This failure came specifically from PoToken minting. Normalize it
+                                // so ResolveAudioStreamUseCase can retry with the compatibility resolver.
+                                throw YoutubeiException(
+                                    kind = YoutubeiFailureKind.PO_TOKEN,
+                                    message = "Unable to generate a GVS playback token",
+                                    cause = failure,
+                                )
+                            }
                         MintedGvsPoTokens(
                             videoToken = tokens.playerToken,
                             sessionToken = tokens.sessionToken,
