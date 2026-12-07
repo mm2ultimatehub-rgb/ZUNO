@@ -1433,7 +1433,7 @@ private fun AnimatedWordV2(
                         shadow =
                             if (glowAlpha > 0f) {
                                 Shadow(
-                                    color = textColor.copy(alpha = glowAlpha),
+                                    color = accentColor.copy(alpha = glowAlpha),
                                     offset = Offset.Zero,
                                     blurRadius = glowRadius.coerceAtLeast(1f),
                                 )
