@@ -1045,7 +1045,7 @@ private fun V11ActionToolbar(
             Icon(painterResource(R.drawable.lyrics), contentDescription = stringResource(R.string.lyrics))
         }
         IconButton(onClick = onFlowClick, enabled = flowEnabled, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.search_action_radio))
+            Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.zuno_flow))
         }
         FilledTonalIconToggleButton(
             checked = liked,
