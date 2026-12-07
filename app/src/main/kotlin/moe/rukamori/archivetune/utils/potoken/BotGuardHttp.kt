@@ -29,7 +29,15 @@ internal class BotGuardHttp(
         var target =
             url.toHttpUrlOrNull()?.takeIf(::isTrusted)
                 ?: throw PoTokenException("Unsupported BotGuard origin ${url.toHttpUrlOrNull()?.host ?: url}")
+        val visitedUrls = HashSet<String>()
+
         repeat(MAX_REDIRECTS + 1) {
+            // A changing query string can hide a redirect loop from a simple hop limit.
+            // Stop exact repeats immediately while allowing longer legitimate Google/YouTube chains.
+            if (!visitedUrls.add(target.toString())) {
+                throw PoTokenException("BotGuard redirect loop detected at ${target.host}")
+            }
+
             when (val outcome = exchange(target, jsonBody)) {
                 is Outcome.Body -> return outcome.text
                 is Outcome.Redirect -> {
@@ -115,7 +123,7 @@ internal class BotGuardHttp(
     }
 
     companion object {
-        const val MAX_REDIRECTS = 5
+        const val MAX_REDIRECTS = 10
         private const val API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
         private const val YOUTUBE_DOMAIN = "youtube.com"
         private const val CONSENT_COOKIE = "SOCS=CAE="
