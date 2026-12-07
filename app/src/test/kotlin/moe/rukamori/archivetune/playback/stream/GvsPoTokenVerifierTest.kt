@@ -110,7 +110,7 @@ class GvsPoTokenVerifierTest {
             val googleVideo = FakeGoogleVideo(acceptedTokens = { setOf("session-1") })
             val verifier = verifier(minter, googleVideo)
 
-            val stream = verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint)
+            val stream = checkNotNull(verifier.verify(STREAM_URL, SONG_CONTENT_LENGTH, minter::mint))
 
             assertEquals("session-1", stream.url.queryParameter("pot"))
             assertEquals(GvsPoTokenBinding.SESSION, stream.binding)
