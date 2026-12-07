@@ -20,6 +20,7 @@ data class AppUpdateRelease(
     val downloadSizeBytes: Long?,
     val downloadUrl: String,
     val isUpdateAvailable: Boolean,
+    val isCurrentVersionNewerThanLatest: Boolean,
     val isMandatory: Boolean,
     val canInstallInApp: Boolean,
 )
@@ -42,6 +43,10 @@ class AppUpdateUseCase @Inject constructor(
             downloadSizeBytes = release.downloadSizeBytes,
             downloadUrl = Updater.getReleaseDownloadUrl(release),
             isUpdateAvailable = Updater.isUpdateAvailable(version, BuildConfig.VERSION_NAME),
+            isCurrentVersionNewerThanLatest = Updater.isCurrentVersionNewerThanLatest(
+                currentVersion = BuildConfig.VERSION_NAME,
+                latestVersion = version,
+            ),
             isMandatory = Updater.newerStableReleaseCount(releases, BuildConfig.VERSION_NAME) >= 2,
             canInstallInApp = BuildConfig.DISTRIBUTION == "gms",
         )
