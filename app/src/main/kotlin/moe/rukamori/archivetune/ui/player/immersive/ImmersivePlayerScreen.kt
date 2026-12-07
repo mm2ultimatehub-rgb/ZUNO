@@ -94,6 +94,7 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.ui.component.ListDialog
 import moe.rukamori.archivetune.canvas.CanvasVideo
 import moe.rukamori.archivetune.ui.player.LandscapePlayerControls
@@ -101,8 +102,8 @@ import moe.rukamori.archivetune.ui.player.CanvasArtworkPlayer
 import moe.rukamori.archivetune.ui.player.rememberOfflineArtworkImageRequest
 import moe.rukamori.archivetune.utils.makeTimeString
 
-private val ImmersiveContentColor = Color.White
-private val ImmersiveSecondaryContentColor = Color.White.copy(alpha = 0.7f)
+private val ImmersiveContentColor = ZunoBrandColors.TextPrimary
+private val ImmersiveSecondaryContentColor = ZunoBrandColors.TextSecondary
 private const val ImmersiveBackdropBlurRotationDegrees = -90f
 
 @Composable
@@ -118,7 +119,7 @@ fun ImmersivePlayerScreen(
 ) {
     when (state) {
         ImmersivePlayerScreenState.Loading -> ImmersiveLoading(modifier)
-        ImmersivePlayerScreenState.Empty -> Box(modifier = modifier.background(Color.Black))
+        ImmersivePlayerScreenState.Empty -> Box(modifier = modifier.background(ZunoBrandColors.Canvas))
         is ImmersivePlayerScreenState.Success -> {
             ImmersivePlayerContent(
                 model = state.model,
@@ -154,7 +155,10 @@ private fun ImmersiveLoading(modifier: Modifier) {
         modifier = modifier.background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator(color = ImmersiveContentColor)
+        CircularProgressIndicator(
+            color = ZunoBrandColors.AquaBright,
+            trackColor = ZunoBrandColors.Aqua.copy(alpha = 0.18f),
+        )
     }
 }
 
@@ -187,7 +191,7 @@ private fun ImmersivePlayerContent(
             }
         }
     }
-    BoxWithConstraints(modifier = modifier.background(Color.Black)) {
+    BoxWithConstraints(modifier = modifier.background(ZunoBrandColors.Canvas)) {
         val landscape = maxWidth > maxHeight
         if (landscape) {
             ImmersiveLandscape(
