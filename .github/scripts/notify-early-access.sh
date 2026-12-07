@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for variable in DISCORD_BOT_TOKEN DISCORD_CHANNEL_ID EARLY_ACCESS_SITE_ORIGIN GITHUB_SHA GITHUB_REF_NAME; do
+# Discord announcements are optional. Builds must still succeed when this
+# repository has not configured its private Discord/portal integration.
+for variable in DISCORD_BOT_TOKEN DISCORD_CHANNEL_ID EARLY_ACCESS_SITE_ORIGIN; do
   if [[ -z "${!variable:-}" ]]; then
-    printf 'Required environment variable not configured: %s\n' "$variable" >&2
+    printf '::notice::Discord announcement skipped; optional variable %s is not configured.\n' "$variable"
+    exit 0
+  fi
+done
+
+for variable in GITHUB_SHA GITHUB_REF_NAME; do
+  if [[ -z "${!variable:-}" ]]; then
+    printf 'Required GitHub environment variable not available: %s\n' "$variable" >&2
     exit 1
   fi
 done
@@ -30,7 +39,7 @@ jq -nc \
   '{
     embeds: [
       {
-        title: "ArchiveTune | Early Access Build Available",
+        title: "ZUNO | Early Access Build Available",
         url: $portal_url,
         description: "A new **signed Release build** is available for testing. All **7 APK variants** are ready in the private Early Access portal.\n\nSign in with your approved Discord account to view and download your build.",
         color: 5793266,
@@ -41,7 +50,7 @@ jq -nc \
           { name: "Commit", value: ("`" + $commit + "`"), inline: true },
           { name: "Access", value: "Authorized Discord members only", inline: false }
         ],
-        footer: { text: "ArchiveTune • Private Build Distribution" },
+        footer: { text: "ZUNO • Private Build Distribution" },
         timestamp: $published_at
       }
     ],
