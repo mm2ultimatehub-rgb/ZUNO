@@ -7,6 +7,7 @@
 
 package moe.rukamori.archivetune.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -234,7 +235,8 @@ fun MoodAndGenresButton(
         onClick = onClick,
         shape = MoodAndGenresButtonShape,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, base.copy(alpha = 0.42f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier =
             modifier
                 .height(MoodAndGenresButtonHeight),
@@ -311,8 +313,8 @@ private fun rememberMoodAndGenresArtworkModel(
     }
 }
 
-private val MoodAndGenresButtonShape = RoundedCornerShape(24.dp)
-private val MoodAndGenresCoverShape = RoundedCornerShape(16.dp)
+private val MoodAndGenresButtonShape = RoundedCornerShape(18.dp)
+private val MoodAndGenresCoverShape = RoundedCornerShape(12.dp)
 private val MoodAndGenresCoverSize = 80.dp
 private val MoodAndGenresArtworkRequestSize = 80.dp
 
