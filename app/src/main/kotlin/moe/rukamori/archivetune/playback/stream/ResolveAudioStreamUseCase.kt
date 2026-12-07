@@ -681,6 +681,7 @@ internal fun Throwable.containsPoTokenFailure(): Boolean {
     while (current != null && visited.add(current)) {
         if (current is PoTokenException) return true
         if (current is BrokenWebViewException) return true
+        if (current is YTPlayerUtils.BotDetectionPlaybackException) return true
         if (current is YoutubeiException && current.kind == YoutubeiFailureKind.PO_TOKEN) return true
         current = current.cause
     }
