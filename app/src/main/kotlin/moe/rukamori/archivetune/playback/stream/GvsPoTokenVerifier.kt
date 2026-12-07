@@ -39,12 +39,14 @@ internal class GvsPoTokenVerifier(
     suspend fun verify(
         streamUrl: HttpUrl,
         contentLength: Long,
-        mint: suspend () -> MintedGvsPoTokens,
+        mint: suspend () -> MintedGvsPoTokens?,
         requestHeaders: Map<String, String> = emptyMap(),
-    ): VerifiedGvsStream {
+    ): VerifiedGvsStream? {
         val probeRange = checkedByteRange(contentLength)
         repeat(maxMinterAttempts) {
-            val tokens = mint()
+            // BotGuard may be temporarily blocked by consent redirects, DNS, or rate limits.
+            // In that case preserve the resolver's original stream URL instead of failing playback.
+            val tokens = mint() ?: return null
             val candidates = tokens.candidates()
             acceptedMinter
                 ?.takeIf { it.generation == tokens.minterGeneration }
