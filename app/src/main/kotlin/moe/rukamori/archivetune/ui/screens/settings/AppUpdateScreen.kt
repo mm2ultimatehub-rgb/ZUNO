@@ -268,6 +268,7 @@ private enum class UpdatePhase {
     Required,
     Available,
     Current,
+    NewerBuild,
 }
 
 private data class UpdateHeader(
@@ -315,6 +316,8 @@ private fun AppUpdateState.toHeader(mandatory: Boolean): UpdateHeader {
             UpdateHeader(UpdatePhase.Required, R.string.app_update_required, R.string.app_update_required_description, R.drawable.update)
         success?.release?.isUpdateAvailable == true ->
             UpdateHeader(UpdatePhase.Available, R.string.app_update_available, R.string.app_update_available_description, R.drawable.new_release)
+        success?.release?.isCurrentVersionNewerThanLatest == true ->
+            UpdateHeader(UpdatePhase.NewerBuild, R.string.updates_status_newer_build_title, R.string.updates_status_newer_build_desc, R.drawable.info)
         else ->
             UpdateHeader(UpdatePhase.Current, R.string.app_update_current, R.string.updates_status_current, R.drawable.check)
     }
@@ -333,6 +336,7 @@ private fun UpdatePhase.badgePolygon(): RoundedPolygon =
         UpdatePhase.Required -> MaterialShapes.Burst
         UpdatePhase.Available -> MaterialShapes.SoftBurst
         UpdatePhase.Current -> MaterialShapes.Cookie12Sided
+        UpdatePhase.NewerBuild -> MaterialShapes.Clover8Leaf
     }
 
 @Composable
@@ -351,6 +355,8 @@ private fun UpdatePhase.colors(): PhaseColors {
             PhaseColors(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.onSecondaryContainer, scheme.primary, scheme.onPrimary)
         UpdatePhase.Empty ->
             PhaseColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurfaceVariant, scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
+        UpdatePhase.NewerBuild ->
+            PhaseColors(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary, scheme.onTertiary)
         UpdatePhase.Checking,
         UpdatePhase.Current,
         -> PhaseColors(scheme.surfaceContainerHigh, scheme.onSurface, scheme.onSurfaceVariant, scheme.secondaryContainer, scheme.onSecondaryContainer)
