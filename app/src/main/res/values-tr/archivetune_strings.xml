@@ -656,4 +656,5 @@
     <string name="about_original_source">Orijinal proje</string>
     <string name="about_position_zuno_team">Müzik oynatıcı geliştirme</string>
     <string name="about_position_original_contributor">Orijinal proje katkıcısı</string>
+    <string name="zuno_flow">ZUNO Flow</string>
 </resources>
