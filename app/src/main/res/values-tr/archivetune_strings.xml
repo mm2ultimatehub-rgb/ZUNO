@@ -657,4 +657,7 @@
     <string name="about_position_zuno_team">Müzik oynatıcı geliştirme</string>
     <string name="about_position_original_contributor">Orijinal proje katkıcısı</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="library_screen_eyebrow">MÜZİK KOLEKSİYONUN</string>
+    <string name="library_screen_subtitle">Kaydettiğin şarkılar, listeler ve miksler tek bir yerde.</string>
 </resources>
