@@ -411,28 +411,50 @@ private fun HomeContent(
                     item(key = "zunox_assistant_entry", contentType = "zunox_assistant_entry") {
                         Surface(
                             onClick = { navController.navigate("zunox") },
-                            color = Color(0xFF101B24),
-                            shape = RoundedCornerShape(24.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                            color = Color.Transparent,
+                            contentColor = ZunoBrandColors.TextPrimary,
+                            shape = RoundedCornerShape(26.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 10.dp)
+                                .zunoGlassSurface(RoundedCornerShape(26.dp)),
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 15.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
-                                    modifier = Modifier.size(46.dp).background(
-                                        Brush.linearGradient(listOf(Color(0xFFB8F8FF), Color(0xFF1689B5), Color(0xFF172F63))),
-                                        CircleShape,
-                                    ),
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    Color(0xFFB8F8FF),
+                                                    Color(0xFF1689B5),
+                                                    Color(0xFF172F63),
+                                                ),
+                                            ),
+                                            RoundedCornerShape(17.dp),
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White)
                                 }
-                                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                                    Text("Meet Zunox", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                    Text("Your liquid AI music companion", color = Color(0xFF9CCBD4), style = MaterialTheme.typography.bodySmall)
+                                Column(modifier = Modifier.weight(1f).padding(start = 13.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.zunox_entry_title),
+                                        color = ZunoBrandColors.TextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.zunox_entry_subtitle),
+                                        color = ZunoBrandColors.TextSecondary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                    )
                                 }
-                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFF83E8F5))
+                                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ZunoBrandColors.AquaBright)
                             }
                         }
                     }
@@ -794,7 +816,7 @@ private fun ZunoHomeHero(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 10.dp)
-            .height(166.dp)
+            .height(178.dp)
             .zunoGlassSurface(RoundedCornerShape(30.dp)),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -902,7 +924,7 @@ private fun ZunoHomeHero(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(84.dp)
+                    .size(88.dp)
                     .graphicsLayer {
                         scaleX = logoScale
                         scaleY = logoScale
