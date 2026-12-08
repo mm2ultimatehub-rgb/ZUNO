@@ -1167,4 +1167,7 @@
     <string name="about_position_zuno_team">Music player development</string>
     <string name="about_position_original_contributor">Original project contributor</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="library_screen_eyebrow">YOUR MUSIC SPACE</string>
+    <string name="library_screen_subtitle">Your saved songs, playlists and mixes, all in one place.</string>
 </resources>
