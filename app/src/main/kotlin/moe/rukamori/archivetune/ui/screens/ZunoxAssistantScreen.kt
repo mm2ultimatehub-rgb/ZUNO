@@ -84,7 +84,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.models.MediaMetadata
@@ -718,8 +720,8 @@ private fun ZunoxLiquidPet(
                 0 -> 1f + 0.10f * cos(safeAngle * 10f)
                 1 -> {
                     val segment = (Math.PI * 2.0 / 5.0).toFloat()
-                    val wrapped = ((safeAngle + Math.PI / 2f) % segment + segment) % segment - segment / 2f
-                    (cos(Math.PI / 5f) / cos(wrapped)).coerceIn(0.78f, 1.12f)
+                    val wrapped = ((safeAngle + (Math.PI / 2.0).toFloat()) % segment + segment) % segment - segment / 2f
+                    (cos((Math.PI / 5.0).toFloat()) / cos(wrapped)).coerceIn(0.78f, 1.12f)
                 }
                 2 -> {
                     val x = abs(cos(safeAngle)) / 0.74f
