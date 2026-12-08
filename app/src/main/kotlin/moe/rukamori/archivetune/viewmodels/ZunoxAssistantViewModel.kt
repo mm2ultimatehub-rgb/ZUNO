@@ -135,6 +135,21 @@ class ZunoxAssistantViewModel
             }
         }
 
+        fun retryLastMessage(musicContext: ZunoxMusicContext? = null) {
+            val current = _state.value
+            if (current.isSending) return
+            val lastUserIndex = current.messages.indexOfLast { it.fromUser }
+            if (lastUserIndex < 0) return
+            val message = current.messages[lastUserIndex].text
+            _state.update { state ->
+                state.copy(
+                    messages = state.messages.toMutableList().apply { removeAt(lastUserIndex) },
+                    error = null,
+                )
+            }
+            sendMessage(message, musicContext)
+        }
+
         private fun validateConfiguration(config: AiServiceConfig) {
             if (config.provider == AiProvider.NONE) {
                 throw IllegalStateException(
