@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 167
-        versionName = "16.0.25" // Liquid Zunox and Explore discovery update
+        versionCode = 168
+        versionName = "16.0.26" // Reference-matched Zunox liquid companion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
