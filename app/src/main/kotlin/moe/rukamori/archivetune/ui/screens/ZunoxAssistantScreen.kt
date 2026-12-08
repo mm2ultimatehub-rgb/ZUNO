@@ -67,6 +67,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -341,6 +342,7 @@ fun ZunoxAssistantScreen(
             ) {
                 ZunoxLiquidPet(
                     mood = mood,
+                    gestureToken = gestureToken,
                     onGesture = { nextMood ->
                         gestureMood = nextMood
                         gestureToken += 1
@@ -770,6 +772,7 @@ private class ZunoxPetMotion {
         private set
     var activeMood = ZunoxMood.IDLE
         private set
+    private var activeGestureToken = -1
     var bodyRgb = floatArrayOf(20f, 201f, 187f)
         private set
     var pulse = 0f
@@ -790,7 +793,7 @@ private class ZunoxPetMotion {
     val particles = mutableListOf<ZunoxParticle>()
     private val recentTaps = mutableListOf<Float>()
 
-    fun advance(deltaSeconds: Float, mood: ZunoxMood) {
+    fun advance(deltaSeconds: Float, mood: ZunoxMood, gestureToken: Int) {
         val dt = deltaSeconds.coerceIn(0f, 0.05f)
         val frameScale = dt * 60f
         time += dt
@@ -798,9 +801,11 @@ private class ZunoxPetMotion {
         shapeClock += dt * currentReference.speed
         contourRotation += dt * currentReference.speed * 0.9f +
             if (mood == ZunoxMood.WORK) dt * 1.2f else 0f
-        if (mood != activeMood) {
+        if (mood != activeMood || gestureToken != activeGestureToken) {
             activeMood = mood
+            activeGestureToken = gestureToken
             modeAge = 0f
+            particles.clear()
             if (mood == ZunoxMood.LOVE) {
                 val positions = floatArrayOf(-0.7f, 0.65f, -0.25f, 0.95f, 0.2f)
                 positions.forEachIndexed { index, x ->
@@ -979,7 +984,7 @@ private class ZunoxPetMotion {
         touchUntil = time + 1.6f
     }
 
-    fun finishPointer(durationMs: Long, mood: ZunoxMood): ZunoxMood? {
+    fun finishPointer(durationMs: Long): ZunoxMood? {
         val wasPress = pressActive
         pressActive = false
         if (!wasPress || pressMove >= 20f) return null
@@ -1005,11 +1010,13 @@ private class ZunoxPetMotion {
 @Composable
 private fun ZunoxLiquidPet(
     mood: ZunoxMood,
+    gestureToken: Int,
     onGesture: (ZunoxMood) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val motion = remember { ZunoxPetMotion() }
     val currentMood by rememberUpdatedState(mood)
+    val currentGestureToken by rememberUpdatedState(gestureToken)
     val currentOnGesture by rememberUpdatedState(onGesture)
     var animationFrame by remember { mutableStateOf(0L) }
 
@@ -1020,7 +1027,7 @@ private fun ZunoxLiquidPet(
                 val delta = if (previousFrame == 0L) 1f / 60f
                 else ((frameTime - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.05f)
                 previousFrame = frameTime
-                motion.advance(delta, currentMood)
+                motion.advance(delta, currentMood, currentGestureToken)
                 animationFrame += 1L
             }
         }
@@ -1061,7 +1068,7 @@ private fun ZunoxLiquidPet(
                             }
                         }
                         if (!change.pressed) {
-                            motion.finishPointer(change.uptimeMillis - startedAt, currentMood)?.let(currentOnGesture)
+                            motion.finishPointer(change.uptimeMillis - startedAt)?.let(currentOnGesture)
                             released = true
                         }
                         change.consume()
@@ -1171,7 +1178,7 @@ private fun ZunoxLiquidPet(
                                 eyePath.lineTo(cos(spiralAngle) * spiralRadius, sin(spiralAngle) * spiralRadius)
                                 angle += 0.3f
                             }
-                            drawPath(eyePath, color = Color.White, style = Stroke(width = radius * 0.05f))
+                            drawPath(eyePath, color = Color.White, style = Stroke(width = radius * 0.05f, cap = StrokeCap.Round))
                         }
                         absoluteArc < 0.5f -> {
                             val factor = 1f - absoluteArc * 2f
@@ -1181,7 +1188,7 @@ private fun ZunoxLiquidPet(
                             drawPath(
                                 eyePath,
                                 color = Color.White,
-                                style = Stroke(width = minOf(width, height) * (1f - absoluteArc * 1.1f)),
+                                style = Stroke(width = minOf(width, height) * (1f - absoluteArc * 1.1f), cap = StrokeCap.Round),
                             )
                         }
                         else -> {
@@ -1201,7 +1208,7 @@ private fun ZunoxLiquidPet(
                             drawPath(
                                 eyePath,
                                 color = Color.White,
-                                style = Stroke(width = radius * (0.13f - 0.03f * factor)),
+                                style = Stroke(width = radius * (0.13f - 0.03f * factor), cap = StrokeCap.Round),
                             )
                         }
                     }
