@@ -58,7 +58,7 @@ import moe.rukamori.archivetune.constants.NavigationBarMaxWidth
 import moe.rukamori.archivetune.constants.NavigationBarMode
 import moe.rukamori.archivetune.ui.screens.Screens
 
-private val NavigationItemsMaxWidth = 360.dp
+private val NavigationItemsMaxWidth = 420.dp
 private val NavigationItemVerticalPadding = 8.dp
 
 @Composable

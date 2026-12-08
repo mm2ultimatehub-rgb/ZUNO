@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,6 +80,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.branding.ZunoBrandColors
+import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.AppBarHeight
 import moe.rukamori.archivetune.constants.ChipSortTypeKey
@@ -209,6 +211,9 @@ fun LibraryScreen(
                     }.windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = AppBarHeight),
         ) {
+            LibraryLandingHeader(
+                onOpenLocalSongs = { navController.navigate("local_songs") },
+            )
             val tabListState = rememberLazyListState()
             val coroutineScope = rememberCoroutineScope()
             val selectPage: (Int) -> Unit =
@@ -289,6 +294,95 @@ fun LibraryScreen(
                     selectedFilter = currentFilter,
                     state = tabListState,
                     onSelect = { filter -> selectFilter(filter) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryLandingHeader(
+    onOpenLocalSongs: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = LibraryContentHorizontalPadding,
+                    vertical = 10.dp,
+                )
+                .zunoGlassSurface(RoundedCornerShape(28.dp))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(
+                        ZunoBrandColors.Aqua.copy(alpha = 0.14f),
+                        RoundedCornerShape(16.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.graphic_eq),
+                    contentDescription = null,
+                    tint = ZunoBrandColors.AquaBright,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.library_screen_eyebrow),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ZunoBrandColors.AquaBright,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(R.string.filter_library),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = ZunoBrandColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.library_screen_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = ZunoBrandColors.TextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            FilledTonalButton(
+                onClick = onOpenLocalSongs,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.heightIn(min = 42.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.snippet_folder),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.local_files),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

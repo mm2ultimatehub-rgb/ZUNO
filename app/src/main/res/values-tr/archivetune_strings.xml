@@ -657,4 +657,15 @@
     <string name="about_position_zuno_team">Müzik oynatıcı geliştirme</string>
     <string name="about_position_original_contributor">Orijinal proje katkıcısı</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="library_screen_eyebrow">MÜZİK KOLEKSİYONUN</string>
+    <string name="library_screen_subtitle">Kaydettiğin şarkılar, listeler ve miksler tek bir yerde.</string>
+
+    <string name="zunox_entry_title">Zunox ile tanış</string>
+    <string name="zunox_entry_subtitle">Müzik deneyimin için akıllı yol arkadaşın</string>
+    <string name="discover_screen_eyebrow">ZUNO / MÜZİK KEŞFİ</string>
+    <string name="discover_screen_subtitle">Yeni favori sesini keşfet.</string>
+    <string name="settings_hub_eyebrow">ZUNO / KONTROL MERKEZİ</string>
+    <string name="settings_hub_title">ZUNO ayarlarını kendine göre düzenle</string>
+    <string name="settings_hub_subtitle">Çalma, görünüm ve dinleme deneyimini kişiselleştir.</string>
 </resources>

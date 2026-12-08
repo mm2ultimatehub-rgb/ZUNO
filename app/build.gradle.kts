@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 168
-        versionName = "16.0.26" // Reference-matched Zunox liquid companion
+        versionCode = 169
+        versionName = "16.0.27" // ZUNO navigation and library refresh
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

@@ -170,4 +170,15 @@
     <string name="aod_clock_bold_digital">Cəsur rəqəmsal</string>
     <string name="aod_clock_minimal">Minimum</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="library_screen_eyebrow">MUSİQİ KOLLEKSİYAN</string>
+    <string name="library_screen_subtitle">Yadda saxladığın mahnılar, siyahılar və mikslər bir yerdə.</string>
+
+    <string name="zunox_entry_title">Zunox ilə tanış ol</string>
+    <string name="zunox_entry_subtitle">Musiqi təcrübən üçün ağıllı yoldaşın</string>
+    <string name="discover_screen_eyebrow">ZUNO / MUSİQİ KƏŞFİ</string>
+    <string name="discover_screen_subtitle">Növbəti sevimli səsini kəşf et.</string>
+    <string name="settings_hub_eyebrow">ZUNO / İDARƏETMƏ MƏRKƏZİ</string>
+    <string name="settings_hub_title">ZUNO-nu öz zövqünə uyğunlaşdır</string>
+    <string name="settings_hub_subtitle">Oynatma, görünüş və dinləmə təcrübəni fərdiləşdir.</string>
 </resources>
