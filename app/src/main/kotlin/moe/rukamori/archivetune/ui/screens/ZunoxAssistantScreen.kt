@@ -42,6 +42,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -67,16 +72,20 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOf
 import kotlin.math.cos
 import kotlin.math.sin
 import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.viewmodels.ZunoxAssistantViewModel
+import moe.rukamori.archivetune.viewmodels.ZunoxMusicContext
 
 private val ZunoxBackground = Color(0xFF070D12)
 private val ZunoxSurface = Color(0xFF111D25)
@@ -93,6 +102,8 @@ private data class ZunoxCopy(
     val wake: String,
     val awake: String,
     val playing: String,
+    val nowPlaying: String,
+    val paused: String,
     val thinking: String,
     val connectionIssue: String,
     val placeholder: String,
@@ -109,6 +120,8 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 wake = "DOKUN VE ZUNOX'U UYANDIR",
                 awake = "ZUNOX HAZIR",
                 playing = "MÜZİĞİN RİTMİNİ HİSSEDİYOR",
+                nowPlaying = "ŞU ANDA ÇALIYOR",
+                paused = "DURAKLATILDI",
                 thinking = "ZUNOX DÜŞÜNÜYOR",
                 connectionIssue = "BİRAZ MORALİ BOZULDU",
                 placeholder = "Zunox'a bir şey yaz…",
@@ -122,6 +135,8 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 wake = "TOXUN VƏ ZUNOX-U OYAT",
                 awake = "ZUNOX HAZIRDIR",
                 playing = "MUSİQİNİN RİTMİNİ HİSS EDİR",
+                nowPlaying = "İNDİ ÇALIR",
+                paused = "DAYANDIRILIB",
                 thinking = "ZUNOX DÜŞÜNÜR",
                 connectionIssue = "BİRAZ KƏDƏRLƏNDİ",
                 placeholder = "Zunox-a yaz…",
@@ -135,6 +150,8 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 wake = "КОСНИСЬ, ЧТОБЫ РАЗБУДИТЬ ZUNOX",
                 awake = "ZUNOX ГОТОВ",
                 playing = "ЧУВСТВУЕТ РИТМ МУЗЫКИ",
+                nowPlaying = "СЕЙЧАС ИГРАЕТ",
+                paused = "ПАУЗА",
                 thinking = "ZUNOX ДУМАЕТ",
                 connectionIssue = "НЕМНОГО ГРУСТИТ",
                 placeholder = "Напиши Zunox…",
@@ -148,6 +165,8 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 wake = "TAP TO WAKE ZUNOX",
                 awake = "ZUNOX IS READY",
                 playing = "FEELING THE MUSIC",
+                nowPlaying = "NOW PLAYING",
+                paused = "PAUSED",
                 thinking = "ZUNOX IS THINKING",
                 connectionIssue = "FEELING A LITTLE BLUE",
                 placeholder = "Message Zunox…",
@@ -176,7 +195,26 @@ fun ZunoxAssistantScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playerConnection = LocalPlayerConnection.current
-    val isPlaying = playerConnection?.isPlaying?.collectAsStateWithLifecycle()?.value == true
+    val isPlayingFlow = remember(playerConnection) {
+        playerConnection?.isPlaying ?: flowOf(false)
+    }
+    val isPlaying by isPlayingFlow.collectAsStateWithLifecycle(initialValue = false)
+    val metadataFlow = remember(playerConnection) {
+        playerConnection?.mediaMetadata ?: flowOf<MediaMetadata?>(null)
+    }
+    val currentMetadata by metadataFlow.collectAsStateWithLifecycle(initialValue = null)
+    val musicContext = remember(currentMetadata, isPlaying) {
+        currentMetadata?.let { metadata ->
+            ZunoxMusicContext(
+                title = metadata.title,
+                artist = metadata.artists.joinToString(", ") { it.name }.ifBlank { "Unknown artist" },
+                album = metadata.album?.title,
+                isPlaying = isPlaying,
+                durationSeconds = metadata.duration.takeIf { it > 0 },
+                isPodcast = metadata.isPodcast,
+            )
+        }
+    }
     val language = LocalConfiguration.current.locales[0]?.language.orEmpty()
     val copy = remember(language) { zunoxCopy(language) }
 
@@ -313,6 +351,21 @@ fun ZunoxAssistantScreen(
                 modifier = Modifier.padding(top = 3.dp, bottom = 5.dp),
             )
 
+            if (currentMetadata != null && playerConnection != null) {
+                ZunoxNowPlayingCard(
+                    metadata = currentMetadata!!,
+                    isPlaying = isPlaying,
+                    nowPlayingLabel = copy.nowPlaying,
+                    pausedLabel = copy.paused,
+                    onPrevious = playerConnection::seekToPrevious,
+                    onTogglePlayback = {
+                        if (isPlaying) playerConnection.player.pause() else playerConnection.player.play()
+                    },
+                    onNext = playerConnection::seekToNext,
+                    modifier = Modifier.padding(bottom = 7.dp),
+                )
+            }
+
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -394,7 +447,7 @@ fun ZunoxAssistantScreen(
                         Surface(
                             color = ZunoxSurface,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.clickable { viewModel.sendMessage(suggestion) },
+                            modifier = Modifier.clickable { viewModel.sendMessage(suggestion, musicContext) },
                         ) {
                             Text(
                                 text = suggestion,
@@ -439,7 +492,7 @@ fun ZunoxAssistantScreen(
                     onClick = {
                         val message = draft.trim()
                         if (message.isNotEmpty() && !state.isSending) {
-                            viewModel.sendMessage(message)
+                            viewModel.sendMessage(message, musicContext)
                             draft = ""
                         }
                     },
@@ -454,6 +507,92 @@ fun ZunoxAssistantScreen(
                 }
             }
             Spacer(Modifier.height(5.dp))
+        }
+    }
+}
+
+@Composable
+private fun ZunoxNowPlayingCard(
+    metadata: MediaMetadata,
+    isPlaying: Boolean,
+    nowPlayingLabel: String,
+    pausedLabel: String,
+    onPrevious: () -> Unit,
+    onTogglePlayback: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = ZunoxSurface,
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(ZunoxSurfaceRaised),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = ZunoxAquaLight,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    if (isPlaying) nowPlayingLabel else pausedLabel,
+                    color = ZunoxAquaLight,
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 0.8.sp,
+                )
+                Text(
+                    metadata.title,
+                    color = ZunoxText,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    metadata.artists.joinToString(", ") { it.name }.ifBlank { metadata.album?.title.orEmpty() },
+                    color = ZunoxMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onPrevious, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    contentDescription = "Previous track",
+                    tint = ZunoxText,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+            IconButton(onClick = onTogglePlayback, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = ZunoxAquaLight,
+                    modifier = Modifier.size(23.dp),
+                )
+            }
+            IconButton(onClick = onNext, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    contentDescription = "Next track",
+                    tint = ZunoxText,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
         }
     }
 }
