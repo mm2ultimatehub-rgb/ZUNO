@@ -312,35 +312,66 @@ private fun LibraryLandingHeader(
                     horizontal = LibraryContentHorizontalPadding,
                     vertical = 10.dp,
                 )
-                .zunoGlassSurface(RoundedCornerShape(26.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+                .zunoGlassSurface(RoundedCornerShape(28.dp))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .background(
+                        ZunoBrandColors.Aqua.copy(alpha = 0.14f),
+                        RoundedCornerShape(16.dp),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.graphic_eq),
+                    contentDescription = null,
+                    tint = ZunoBrandColors.AquaBright,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = stringResource(R.string.library_screen_eyebrow),
                     style = MaterialTheme.typography.labelSmall,
                     color = ZunoBrandColors.AquaBright,
+                    maxLines = 1,
                 )
                 Text(
                     text = stringResource(R.string.filter_library),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = ZunoBrandColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        Text(
+            text = stringResource(R.string.library_screen_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = ZunoBrandColors.TextSecondary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
             FilledTonalButton(
                 onClick = onOpenLocalSongs,
-                contentPadding = PaddingValues(horizontal = 12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.heightIn(min = 42.dp),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.snippet_folder),
@@ -355,13 +386,6 @@ private fun LibraryLandingHeader(
                 )
             }
         }
-        Text(
-            text = stringResource(R.string.library_screen_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
