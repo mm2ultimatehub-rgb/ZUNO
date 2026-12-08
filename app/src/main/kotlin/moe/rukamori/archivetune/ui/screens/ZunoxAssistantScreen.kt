@@ -88,6 +88,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.models.MediaMetadata
+import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.viewmodels.ZunoxAssistantViewModel
 import moe.rukamori.archivetune.viewmodels.ZunoxMusicContext
 
@@ -376,7 +377,9 @@ fun ZunoxAssistantScreen(
                     pausedLabel = copy.paused,
                     onPrevious = playerConnection::seekToPrevious,
                     onTogglePlayback = {
-                        if (isPlaying) playerConnection.player.pause() else playerConnection.player.play()
+                        // Use the same transport helper as ZUNO's player controls:
+                        // it prepares idle players and restarts tracks that reached the end.
+                        playerConnection.player.togglePlayPause()
                     },
                     onNext = playerConnection::seekToNext,
                     modifier = Modifier.padding(bottom = 7.dp),
