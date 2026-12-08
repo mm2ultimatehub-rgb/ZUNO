@@ -805,6 +805,7 @@ private class ZunoxPetMotion {
             activeMood = mood
             activeGestureToken = gestureToken
             modeAge = 0f
+            q.velocity += if (mood == ZunoxMood.SURPRISE) 0.12f else 0.05f
             particles.clear()
             if (mood == ZunoxMood.LOVE) {
                 val positions = floatArrayOf(-0.7f, 0.65f, -0.25f, 0.95f, 0.2f)
