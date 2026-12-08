@@ -170,4 +170,7 @@
     <string name="aod_clock_bold_digital">Cəsur rəqəmsal</string>
     <string name="aod_clock_minimal">Minimum</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="library_screen_eyebrow">MUSİQİ KOLLEKSİYAN</string>
+    <string name="library_screen_subtitle">Yadda saxladığın mahnılar, siyahılar və mikslər bir yerdə.</string>
 </resources>
