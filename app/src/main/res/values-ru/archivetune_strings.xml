@@ -679,4 +679,6 @@
     <string name="settings_hub_eyebrow">ZUNO / ЦЕНТР УПРАВЛЕНИЯ</string>
     <string name="settings_hub_title">Настрой ZUNO под себя</string>
     <string name="settings_hub_subtitle">Настрой воспроизведение, внешний вид и музыкальный опыт.</string>
+    <string name="library_screen_eyebrow">ТВОЯ МУЗЫКАЛЬНАЯ КОЛЛЕКЦИЯ</string>
+    <string name="library_screen_subtitle">Сохранённые песни, плейлисты и миксы — в одном месте.</string>
 </resources>
