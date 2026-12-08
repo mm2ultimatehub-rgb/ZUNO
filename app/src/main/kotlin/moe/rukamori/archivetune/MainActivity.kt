@@ -1719,7 +1719,8 @@ class MainActivity : ComponentActivity() {
                         remember(navBackStackEntry) {
                             when (navBackStackEntry?.destination?.route) {
                                 Screens.Home.route -> R.string.home
-                                Screens.Search.route -> R.string.search
+                                Screens.Search.route -> R.string.explore
+                                Screens.Settings.route -> R.string.settings
                                 Screens.Library.route -> R.string.filter_library
                                 else -> null
                             }
