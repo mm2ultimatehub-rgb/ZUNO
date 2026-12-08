@@ -1170,4 +1170,12 @@
 
     <string name="library_screen_eyebrow">YOUR MUSIC SPACE</string>
     <string name="library_screen_subtitle">Your saved songs, playlists and mixes, all in one place.</string>
+
+    <string name="zunox_entry_title">Meet Zunox</string>
+    <string name="zunox_entry_subtitle">Your liquid AI music companion</string>
+    <string name="discover_screen_eyebrow">ZUNO / SOUND DISCOVERY</string>
+    <string name="discover_screen_subtitle">Find your next favorite sound.</string>
+    <string name="settings_hub_eyebrow">ZUNO / CONTROL CENTER</string>
+    <string name="settings_hub_title">Make ZUNO yours</string>
+    <string name="settings_hub_subtitle">Shape your playback, appearance and listening experience.</string>
 </resources>
