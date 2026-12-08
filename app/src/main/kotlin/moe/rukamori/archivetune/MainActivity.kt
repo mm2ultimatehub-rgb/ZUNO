@@ -1067,7 +1067,7 @@ class MainActivity : ComponentActivity() {
 
                     val topLevelScreens =
                         remember(navigationItems) {
-                            navigationItems.map(Screens::route) + "settings"
+                            (navigationItems.map(Screens::route) + "settings").distinct()
                         }
 
                     val (query, onQueryChange) =
@@ -1119,10 +1119,12 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val shouldShowSearchBar =
-                        remember(active, navBackStackEntry) {
+                        remember(active, currentRoute) {
                             active ||
-                                navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route } ||
-                                navBackStackEntry?.destination?.route?.startsWith(OnlineSearchResultRoutePrefix) == true
+                                currentRoute == Screens.Home.route ||
+                                currentRoute == Screens.Search.route ||
+                                currentRoute == Screens.Library.route ||
+                                currentRoute?.startsWith(OnlineSearchResultRoutePrefix) == true
                         }
 
                     val shouldShowNavigationBar =
