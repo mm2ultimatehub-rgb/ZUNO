@@ -92,6 +92,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.models.MediaMetadata
@@ -250,11 +251,13 @@ fun ZunoxAssistantScreen(
                 ZunoxMood.SAD -> 3_000L
                 ZunoxMood.ANGRY -> 2_600L
                 ZunoxMood.DIZZY -> 2_800L
-                ZunoxMood.SLEEP -> 4_000L
+                ZunoxMood.SLEEP -> 0L
                 else -> 2_400L
             }
-            delay(duration)
-            gestureMood = ZunoxMood.IDLE
+            if (duration > 0L) {
+                delay(duration)
+                gestureMood = ZunoxMood.IDLE
+            }
         }
     }
 
@@ -757,6 +760,10 @@ private class ZunoxPetMotion {
 
     var time = 0f
         private set
+    var shapeClock = 0f
+        private set
+    var contourRotation = 0f
+        private set
     var modeAge = 0f
         private set
     var activeMood = ZunoxMood.IDLE
@@ -785,6 +792,9 @@ private class ZunoxPetMotion {
         val dt = deltaSeconds.coerceIn(0f, 0.05f)
         val frameScale = dt * 60f
         time += dt
+        val currentReference = zunoxReferenceMode(mood)
+        shapeClock += dt * currentReference.speed
+        contourRotation += dt * currentReference.speed * 0.9f
         if (mood != activeMood) {
             activeMood = mood
             modeAge = 0f
@@ -936,9 +946,9 @@ private class ZunoxPetMotion {
         }
     }
 
-    fun beginPointer(point: Offset, width: Float, height: Float, mood: ZunoxMood): Boolean {
+    fun beginPointer(point: Offset, width: Float, height: Float, mood: ZunoxMood, insetPx: Float): Boolean {
         if (mood == ZunoxMood.SLEEP) return false
-        updateAim(point, width, height)
+        updateAim(point, width, height, insetPx)
         pressActive = sqrt(touchX * touchX + touchY * touchY) * 2.2f < 1.1f
         pressMove = 0f
         lastPointer = point
@@ -948,15 +958,15 @@ private class ZunoxPetMotion {
         return true
     }
 
-    fun movePointer(point: Offset, width: Float, height: Float): Boolean {
+    fun movePointer(point: Offset, width: Float, height: Float, insetPx: Float, dragThresholdPx: Float): Boolean {
         pressMove += (point - lastPointer).getDistance()
         lastPointer = point
-        updateAim(point, width, height)
-        return pressActive && pressMove > 200f
+        updateAim(point, width, height, insetPx)
+        return pressActive && pressMove > dragThresholdPx
     }
 
-    private fun updateAim(point: Offset, width: Float, height: Float) {
-        val radius = minOf(width * 0.27f, height * 0.43f).coerceAtLeast(1f)
+    private fun updateAim(point: Offset, width: Float, height: Float, insetPx: Float) {
+        val radius = ((width + insetPx) * 0.27f).coerceAtLeast(1f)
         touchX = ((point.x - width / 2f) / (radius * 2.2f)).coerceIn(-0.45f, 0.45f)
         touchY = ((point.y - height / 2f) / (radius * 2.2f)).coerceIn(-0.35f, 0.35f)
         touchUntil = time + 1.6f
@@ -1015,7 +1025,13 @@ private fun ZunoxLiquidPet(
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val startedAt = down.uptimeMillis
-                val tracking = motion.beginPointer(down.position, size.width.toFloat(), size.height.toFloat(), currentMood)
+                val tracking = motion.beginPointer(
+                    down.position,
+                    size.width.toFloat(),
+                    size.height.toFloat(),
+                    currentMood,
+                    36f * density,
+                )
                 if (!tracking) {
                     currentOnGesture(ZunoxMood.SURPRISE)
                 } else {
@@ -1025,7 +1041,13 @@ private fun ZunoxLiquidPet(
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (change.position != motion.lastPointer) {
-                            val dragged = motion.movePointer(change.position, size.width.toFloat(), size.height.toFloat())
+                            val dragged = motion.movePointer(
+                                change.position,
+                                size.width.toFloat(),
+                                size.height.toFloat(),
+                                36f * density,
+                                200f * density,
+                            )
                             if (dragged && !dragMoodSent && currentMood != ZunoxMood.LOVE) {
                                 dragMoodSent = true
                                 currentOnGesture(ZunoxMood.LOVE)
@@ -1043,13 +1065,13 @@ private fun ZunoxLiquidPet(
         },
     ) {
         // Reading this frame counter invalidates only the pet drawing, not the chat list.
-        animationFrame
+        if (animationFrame < 0L) return@Canvas
         val time = motion.time
         val reference = zunoxReferenceMode(mood)
         val radius = (size.width + 36f * density) * 0.27f
         val center = Offset(size.width / 2f, size.height / 2f)
         val contours = ZunoxReferenceContours
-        val accumulated = time * reference.speed
+        val accumulated = motion.shapeClock
         val shapeStep = floor(accumulated / 0.8f).toInt()
         val local = accumulated - shapeStep * 0.8f
         val transition = if (local < 0.55f) {
@@ -1060,8 +1082,7 @@ private fun ZunoxLiquidPet(
         }
         val shapeA = contours[((shapeStep % 4) + 4) % 4]
         val shapeB = contours[(((shapeStep + 1) % 4) + 4) % 4]
-        val rotation = time * reference.speed * 0.9f +
-            if (mood == ZunoxMood.THINKING) time * 1.2f else 0f
+        val rotation = motion.contourRotation
 
         val path = Path()
         for (index in 0 until ZunoxContourPoints) {
@@ -1096,7 +1117,7 @@ private fun ZunoxLiquidPet(
 
         withTransform({
             translate(center.x, center.y + motion.hold * radius * 0.18f)
-            rotate(motion.rotation.value * 0.5f * 57.29578f)
+            rotate(motion.rotation.value * 0.5f * 57.29578f, pivot = Offset.Zero)
             scale(1f - stretch, 1f + stretch, pivot = Offset.Zero)
         }) {
             drawPath(path, color = bodyColor)
