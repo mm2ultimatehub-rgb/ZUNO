@@ -86,6 +86,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
 import moe.rukamori.archivetune.LocalPlayerConnection
@@ -886,7 +889,7 @@ private fun ZunoxLiquidPet(
                     for (step in 0..45) {
                         val a = step / 45f * (Math.PI * 3.2).toFloat() + time * 9f * if (eyeIndex == 0) -1f else 1f
                         val r = step / 45f * width * 0.42f
-                        val point = Offset(eyeCenter.x + cos(a) * r, eyeCenter.y + sin(a) * r)
+                        val point = Offset(eyeCenter.x + cos(a.toFloat()) * r, eyeCenter.y + sin(a.toFloat()) * r)
                         if (step == 0) eyePath.moveTo(point.x, point.y) else eyePath.lineTo(point.x, point.y)
                     }
                     drawPath(eyePath, color = eyeColor, style = Stroke(width = radius * 0.05f))
