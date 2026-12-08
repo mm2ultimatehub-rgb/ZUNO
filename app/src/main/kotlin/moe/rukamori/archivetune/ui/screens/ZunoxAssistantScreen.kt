@@ -666,7 +666,7 @@ private fun ZunoxLiquidPet(
 
     Canvas(
         modifier = modifier.pointerInput(Unit) {
-            androidx.compose.foundation.gestures.detectTapGestures(
+            detectTapGestures(
                 onTap = { currentOnTap() },
                 onDoubleTap = { currentOnDoubleTap() },
                 onLongPress = { currentOnLongPress() },
