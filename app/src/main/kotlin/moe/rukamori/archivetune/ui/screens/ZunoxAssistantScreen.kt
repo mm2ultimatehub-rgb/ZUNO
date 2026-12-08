@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -224,6 +225,7 @@ fun ZunoxAssistantScreen(
     val language = LocalConfiguration.current.locales[0]?.language.orEmpty()
     val copy = remember(language) { zunoxCopy(language) }
 
+    val chatListState = rememberLazyListState()
     var draft by remember { mutableStateOf("") }
     var gestureMood by remember { mutableStateOf(ZunoxMood.IDLE) }
     var gestureToken by remember { mutableStateOf(0) }
@@ -233,6 +235,13 @@ fun ZunoxAssistantScreen(
             delay(2_400)
             gestureMood = ZunoxMood.IDLE
         }
+    }
+
+    LaunchedEffect(state.messages.size, state.isSending, state.error) {
+        val itemCount = state.messages.size +
+            (if (state.isSending) 1 else 0) +
+            (if (state.error != null) 1 else 0)
+        if (itemCount > 0) chatListState.animateScrollToItem(itemCount - 1)
     }
 
     val mood =
@@ -373,6 +382,7 @@ fun ZunoxAssistantScreen(
             }
 
             LazyColumn(
+                state = chatListState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(9.dp),
                 contentPadding = PaddingValues(vertical = 5.dp),
