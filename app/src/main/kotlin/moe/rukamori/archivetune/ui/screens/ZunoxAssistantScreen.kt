@@ -42,7 +42,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -158,10 +157,16 @@ private fun zunoxCopy(language: String): ZunoxCopy =
 
 private enum class ZunoxMood {
     IDLE,
-    AWAKE,
+    HAPPY,
+    LOVE,
+    WINK,
+    SURPRISE,
     PLAYING,
     THINKING,
     SAD,
+    ANGRY,
+    DIZZY,
+    SLEEP,
 }
 
 @Composable
@@ -176,14 +181,13 @@ fun ZunoxAssistantScreen(
     val copy = remember(language) { zunoxCopy(language) }
 
     var draft by remember { mutableStateOf("") }
-    var wakeCount by remember { mutableStateOf(0) }
-    var isAwake by remember { mutableStateOf(false) }
+    var gestureMood by remember { mutableStateOf(ZunoxMood.IDLE) }
+    var gestureToken by remember { mutableStateOf(0) }
 
-    LaunchedEffect(wakeCount) {
-        if (wakeCount > 0) {
-            isAwake = true
-            delay(2_000)
-            isAwake = false
+    LaunchedEffect(gestureToken) {
+        if (gestureToken > 0) {
+            delay(2_400)
+            gestureMood = ZunoxMood.IDLE
         }
     }
 
@@ -192,7 +196,7 @@ fun ZunoxAssistantScreen(
             state.isSending -> ZunoxMood.THINKING
             state.error != null -> ZunoxMood.SAD
             isPlaying -> ZunoxMood.PLAYING
-            isAwake -> ZunoxMood.AWAKE
+            gestureMood != ZunoxMood.IDLE -> gestureMood
             else -> ZunoxMood.IDLE
         }
 
@@ -260,7 +264,18 @@ fun ZunoxAssistantScreen(
             ) {
                 ZunoxLiquidPet(
                     mood = mood,
-                    onTap = { wakeCount += 1 },
+                    onTap = {
+                        gestureMood = ZunoxMood.HAPPY
+                        gestureToken += 1
+                    },
+                    onDoubleTap = {
+                        gestureMood = ZunoxMood.LOVE
+                        gestureToken += 1
+                    },
+                    onLongPress = {
+                        gestureMood = ZunoxMood.SURPRISE
+                        gestureToken += 1
+                    },
                     modifier = Modifier.size(petSize).align(Alignment.Center).offset(y = (-6).dp),
                 )
                 Text(
@@ -269,7 +284,13 @@ fun ZunoxAssistantScreen(
                             ZunoxMood.THINKING -> copy.thinking
                             ZunoxMood.SAD -> copy.connectionIssue
                             ZunoxMood.PLAYING -> copy.playing
-                            ZunoxMood.AWAKE -> copy.awake
+                            ZunoxMood.HAPPY,
+                            ZunoxMood.LOVE,
+                            ZunoxMood.WINK,
+                            ZunoxMood.SURPRISE,
+                            ZunoxMood.ANGRY,
+                            ZunoxMood.DIZZY,
+                            ZunoxMood.SLEEP -> copy.awake
                             ZunoxMood.IDLE -> copy.wake
                         },
                     color = ZunoxAquaLight,
@@ -435,6 +456,8 @@ fun ZunoxAssistantScreen(
 private fun ZunoxLiquidPet(
     mood: ZunoxMood,
     onTap: () -> Unit,
+    onDoubleTap: () -> Unit,
+    onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "zunox-liquid-pet")
@@ -459,7 +482,11 @@ private fun ZunoxLiquidPet(
 
     Canvas(
         modifier = modifier.pointerInput(Unit) {
-            androidx.compose.foundation.gestures.detectTapGestures { onTap() }
+            androidx.compose.foundation.gestures.detectTapGestures(
+                onTap = { onTap() },
+                onDoubleTap = { onDoubleTap() },
+                onLongPress = { onLongPress() },
+            )
         },
     ) {
         val center = Offset(size.width / 2f, size.height / 2f)
@@ -469,6 +496,8 @@ private fun ZunoxLiquidPet(
         val glowColor =
             when (mood) {
                 ZunoxMood.SAD -> Color(0xFF7EA8E8)
+                ZunoxMood.ANGRY -> Color(0xFFFF8B92)
+                ZunoxMood.LOVE -> Color(0xFFFF83B2)
                 else -> ZunoxAqua
             }
 
@@ -549,13 +578,13 @@ private fun ZunoxLiquidPet(
             when (mood) {
                 ZunoxMood.THINKING -> -base * 0.06f
                 ZunoxMood.SAD -> base * 0.08f
-                ZunoxMood.AWAKE -> -base * 0.025f
+                ZunoxMood.SURPRISE -> -base * 0.025f
                 else -> 0f
             }
         val eyeWidth = base * 0.24f
         val eyeHeight =
             when (mood) {
-                ZunoxMood.AWAKE -> base * 0.38f
+                ZunoxMood.SURPRISE -> base * 0.42f
                 ZunoxMood.THINKING -> base * 0.29f
                 ZunoxMood.SAD -> base * 0.27f
                 else -> base * 0.33f
@@ -569,41 +598,75 @@ private fun ZunoxLiquidPet(
         }
         val visibleEyeHeight = eyeHeight * blinkWindow.coerceIn(0.14f, 1f)
 
-        for (side in listOf(-1f, 1f)) {
+        for ((eyeIndex, side) in listOf(-1f, 1f).withIndex()) {
             val eyeCenter = Offset(
                 x = center.x + side * base * 0.31f + gazeX,
                 y = center.y - base * 0.015f + gazeY,
             )
-            if (mood == ZunoxMood.AWAKE || mood == ZunoxMood.IDLE || mood == ZunoxMood.PLAYING) {
-                drawOval(
-                    color = Color(0xFF083A4A),
-                    topLeft = Offset(eyeCenter.x - eyeWidth / 2f, eyeCenter.y - visibleEyeHeight / 2f),
-                    size = Size(eyeWidth, visibleEyeHeight),
-                )
-                drawCircle(
-                    color = Color(0xFFE9FFFF),
-                    radius = eyeWidth * 0.105f,
-                    center = Offset(eyeCenter.x - eyeWidth * 0.1f, eyeCenter.y - visibleEyeHeight * 0.18f),
-                )
-            } else {
-                val pathEye = Path().apply {
-                    moveTo(eyeCenter.x - eyeWidth * 0.48f, eyeCenter.y + visibleEyeHeight * 0.12f)
-                    quadraticTo(
-                        eyeCenter.x,
-                        eyeCenter.y + visibleEyeHeight * 0.4f,
-                        eyeCenter.x + eyeWidth * 0.48f,
-                        eyeCenter.y + visibleEyeHeight * 0.12f,
+            val closedEye =
+                mood == ZunoxMood.HAPPY ||
+                    mood == ZunoxMood.SLEEP ||
+                    mood == ZunoxMood.SAD ||
+                    mood == ZunoxMood.ANGRY ||
+                    (mood == ZunoxMood.WINK && eyeIndex == 1)
+
+            when {
+                mood == ZunoxMood.LOVE -> {
+                    val heartSize = eyeWidth * 0.88f
+                    val heart = Path().apply {
+                        moveTo(eyeCenter.x, eyeCenter.y + heartSize * 0.48f)
+                        cubicTo(eyeCenter.x - heartSize * 1.08f, eyeCenter.y - heartSize * 0.22f,
+                            eyeCenter.x - heartSize * 0.48f, eyeCenter.y - heartSize * 1.02f,
+                            eyeCenter.x, eyeCenter.y - heartSize * 0.34f)
+                        cubicTo(eyeCenter.x + heartSize * 0.48f, eyeCenter.y - heartSize * 1.02f,
+                            eyeCenter.x + heartSize * 1.08f, eyeCenter.y - heartSize * 0.22f,
+                            eyeCenter.x, eyeCenter.y + heartSize * 0.48f)
+                    }
+                    drawPath(heart, color = Color(0xFFFF4F98))
+                }
+                mood == ZunoxMood.DIZZY -> {
+                    val spiral = Path()
+                    for (step in 0..20) {
+                        val angle = step / 20f * (Math.PI * 3.2).toFloat()
+                        val radius = eyeWidth * 0.42f * (step / 20f)
+                        val point = Offset(eyeCenter.x + cos(angle) * radius, eyeCenter.y + sin(angle) * radius)
+                        if (step == 0) spiral.moveTo(point.x, point.y) else spiral.lineTo(point.x, point.y)
+                    }
+                    drawPath(spiral, color = Color(0xFF073A4A), style = Stroke(width = 2.8.dp.toPx()))
+                }
+                closedEye -> {
+                    val curve = Path().apply {
+                        val curveDirection = if (mood == ZunoxMood.SAD) -0.18f else 0.24f
+                        moveTo(eyeCenter.x - eyeWidth * 0.5f, eyeCenter.y)
+                        quadraticTo(eyeCenter.x, eyeCenter.y + visibleEyeHeight * curveDirection,
+                            eyeCenter.x + eyeWidth * 0.5f, eyeCenter.y)
+                    }
+                    drawPath(curve, color = Color(0xFF073A4A), style = Stroke(width = 3.dp.toPx()))
+                }
+                else -> {
+                    drawOval(
+                        color = Color(0xFF083A4A),
+                        topLeft = Offset(eyeCenter.x - eyeWidth / 2f, eyeCenter.y - visibleEyeHeight / 2f),
+                        size = Size(eyeWidth, visibleEyeHeight),
+                    )
+                    drawCircle(
+                        color = Color(0xFFE9FFFF),
+                        radius = eyeWidth * 0.105f,
+                        center = Offset(eyeCenter.x - eyeWidth * 0.1f, eyeCenter.y - visibleEyeHeight * 0.18f),
                     )
                 }
-                drawPath(
-                    path = pathEye,
+            }
+            if (mood == ZunoxMood.ANGRY) {
+                drawLine(
                     color = Color(0xFF073A4A),
-                    style = Stroke(width = 3.dp.toPx()),
+                    start = Offset(eyeCenter.x - eyeWidth * 0.58f, eyeCenter.y - eyeHeight * 0.72f),
+                    end = Offset(eyeCenter.x + eyeWidth * 0.56f, eyeCenter.y - eyeHeight * 0.42f),
+                    strokeWidth = 3.dp.toPx(),
                 )
             }
         }
 
-        if (mood == ZunoxMood.AWAKE) {
+        if (mood == ZunoxMood.HAPPY || mood == ZunoxMood.LOVE) {
             drawCircle(Color(0x44FF8EAE), base * 0.085f, Offset(center.x - base * 0.56f, center.y + base * 0.22f))
             drawCircle(Color(0x44FF8EAE), base * 0.085f, Offset(center.x + base * 0.56f, center.y + base * 0.22f))
         }
