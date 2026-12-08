@@ -671,4 +671,12 @@
     <string name="playlist_source_local">Локальный</string>
     <string name="playlist_source_online">Онлайн</string>
     <string name="zuno_flow">ZUNO Flow</string>
+
+    <string name="zunox_entry_title">Познакомься с Zunox</string>
+    <string name="zunox_entry_subtitle">Твой умный музыкальный помощник</string>
+    <string name="discover_screen_eyebrow">ZUNO / ПОИСК МУЗЫКИ</string>
+    <string name="discover_screen_subtitle">Найди своё новое любимое звучание.</string>
+    <string name="settings_hub_eyebrow">ZUNO / ЦЕНТР УПРАВЛЕНИЯ</string>
+    <string name="settings_hub_title">Настрой ZUNO под себя</string>
+    <string name="settings_hub_subtitle">Настрой воспроизведение, внешний вид и музыкальный опыт.</string>
 </resources>
