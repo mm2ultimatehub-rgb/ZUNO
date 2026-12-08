@@ -7,15 +7,9 @@
 
 package moe.rukamori.archivetune.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,8 +68,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.awaitPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,12 +85,14 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.random.Random
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.extensions.togglePlayPause
@@ -240,7 +242,18 @@ fun ZunoxAssistantScreen(
 
     LaunchedEffect(gestureToken) {
         if (gestureToken > 0) {
-            delay(2_400)
+            val duration = when (gestureMood) {
+                ZunoxMood.HAPPY -> 2_400L
+                ZunoxMood.SURPRISE -> 1_400L
+                ZunoxMood.LOVE -> 3_000L
+                ZunoxMood.WINK -> 1_300L
+                ZunoxMood.SAD -> 3_000L
+                ZunoxMood.ANGRY -> 2_600L
+                ZunoxMood.DIZZY -> 2_800L
+                ZunoxMood.SLEEP -> 4_000L
+                else -> 2_400L
+            }
+            delay(duration)
             gestureMood = ZunoxMood.IDLE
         }
     }
@@ -256,8 +269,8 @@ fun ZunoxAssistantScreen(
         when {
             state.isSending -> ZunoxMood.THINKING
             state.error != null -> ZunoxMood.SAD
-            isPlaying -> ZunoxMood.PLAYING
             gestureMood != ZunoxMood.IDLE -> gestureMood
+            isPlaying -> ZunoxMood.PLAYING
             else -> ZunoxMood.IDLE
         }
 
@@ -324,22 +337,8 @@ fun ZunoxAssistantScreen(
             ) {
                 ZunoxLiquidPet(
                     mood = mood,
-                    onTap = {
-                        gestureMood = when (gestureToken % 5) {
-                            0 -> ZunoxMood.HAPPY
-                            1 -> ZunoxMood.WINK
-                            2 -> ZunoxMood.ANGRY
-                            3 -> ZunoxMood.DIZZY
-                            else -> ZunoxMood.SLEEP
-                        }
-                        gestureToken += 1
-                    },
-                    onDoubleTap = {
-                        gestureMood = ZunoxMood.LOVE
-                        gestureToken += 1
-                    },
-                    onLongPress = {
-                        gestureMood = ZunoxMood.SURPRISE
+                    onGesture = { nextMood ->
+                        gestureMood = nextMood
                         gestureToken += 1
                     },
                     modifier = Modifier.fillMaxWidth().height(heroHeight).align(Alignment.Center),
@@ -667,21 +666,18 @@ private fun buildZunoxContour(
     return FloatArray(ZunoxContourPoints) { smoothed[it] * scale }
 }
 
-/**
- * These are the same four normalized contours in sade-bot.html:
- * soft ten-wave, smoothed pentagon, superellipse and eight-wave.
- */
+/** The exact four normalized contours used by sade-bot.html. */
 private val ZunoxReferenceContours: List<FloatArray> by lazy {
     val twoPi = (Math.PI * 2.0).toFloat()
-    val pentagon = 5
-    val segment = twoPi / pentagon
+    val sides = 5
+    val segment = twoPi / sides
     listOf(
         buildZunoxContour(mean = 1f, sigma = 0f) { angle ->
             1f + 0.1f * cos(10f * angle)
         },
         buildZunoxContour(mean = 1f, sigma = 5.5f) { angle ->
             val wrapped = ((angle + (Math.PI / 2.0).toFloat()) % segment + segment) % segment - segment / 2f
-            cos((Math.PI / pentagon).toFloat()) / cos(wrapped)
+            cos((Math.PI / sides).toFloat()) / cos(wrapped)
         },
         buildZunoxContour(mean = 0.96f, sigma = 0f) { angle ->
             val x = abs(cos(angle)) / 0.74f
@@ -719,67 +715,344 @@ private fun zunoxReferenceMode(mood: ZunoxMood): ZunoxReferenceMode =
         ZunoxMood.SLEEP -> ZunoxReferenceMode(0.2f, 0.25f, 1f, 1f, 1f, 0f, 0f)
     }
 
+private class ZunoxSpring(
+    initial: Float,
+    private val stiffness: Float,
+    private val damping: Float,
+) {
+    var value = initial
+    var velocity = 0f
+    var target = initial
+
+    fun step(frameScale: Float) {
+        velocity = (velocity + (target - value) * stiffness * frameScale) *
+            damping.pow(frameScale)
+        value += velocity * frameScale
+    }
+}
+
+private data class ZunoxParticle(
+    val heart: Boolean,
+    val x: Float,
+    var y: Float,
+    var velocityY: Float,
+    var life: Float,
+    val gravity: Float,
+)
+
+private class ZunoxPetMotion {
+    val gx = ZunoxSpring(-0.36f, 0.16f, 0.68f)
+    val gy = ZunoxSpring(-0.04f, 0.16f, 0.68f)
+    val bx = ZunoxSpring(0f, 0.035f, 0.82f)
+    val by = ZunoxSpring(0f, 0.07f, 0.78f)
+    val q = ZunoxSpring(0f, 0.14f, 0.82f)
+    val amp = ZunoxSpring(0.45f, 0.03f, 0.75f)
+    val arc = ZunoxSpring(0f, 0.12f, 0.68f)
+    val lid = ZunoxSpring(0f, 0.12f, 0.7f)
+    val angle = ZunoxSpring(0f, 0.1f, 0.7f)
+    val rotation = ZunoxSpring(0f, 0.1f, 0.78f)
+    val eyeWidth = ZunoxSpring(1f, 0.15f, 0.7f)
+    val eyeHeight = ZunoxSpring(1f, 0.15f, 0.7f)
+    val tilt = ZunoxSpring(0f, 0.08f, 0.75f)
+
+    var time = 0f
+        private set
+    var modeAge = 0f
+        private set
+    var activeMood = ZunoxMood.IDLE
+        private set
+    var bodyRgb = floatArrayOf(20f, 201f, 187f)
+        private set
+    var pulse = 0f
+        private set
+    var nextBeat = 0.5f
+    var blinkAtMs = 2_000f
+    var pokeAngle = 0f
+    var pokeStrength = 0f
+    var pokeTime = 0f
+    var hold = 0f
+    var pressActive = false
+    var pressMove = 0f
+    var lastPointer = Offset.Zero
+    var touchX = 0f
+    var touchY = 0f
+    var touchUntil = -1f
+    var nextGlance = 0f
+    val particles = mutableListOf<ZunoxParticle>()
+    private val recentTaps = mutableListOf<Float>()
+
+    fun advance(deltaSeconds: Float, mood: ZunoxMood) {
+        val dt = deltaSeconds.coerceIn(0f, 0.05f)
+        val frameScale = dt * 60f
+        time += dt
+        if (mood != activeMood) {
+            activeMood = mood
+            modeAge = 0f
+            if (mood == ZunoxMood.LOVE) {
+                val positions = floatArrayOf(-0.7f, 0.65f, -0.25f, 0.95f, 0.2f)
+                positions.forEachIndexed { index, x ->
+                    particles += ZunoxParticle(
+                        heart = true,
+                        x = x,
+                        y = -0.95f,
+                        velocityY = -0.55f,
+                        life = 1f + index * 0.2f,
+                        gravity = 0f,
+                    )
+                }
+            }
+        } else {
+            modeAge += dt
+        }
+
+        if (time >= nextGlance) {
+            val glance = arrayOf(
+                -0.36f to -0.04f,
+                0f to 0f,
+                0.36f to -0.04f,
+                0f to -0.18f,
+            )[Random.nextInt(4)]
+            gx.target = glance.first
+            gy.target = glance.second
+            nextGlance = time + 1.4f + Random.nextFloat() * 2.6f
+        }
+
+        if (time < touchUntil) {
+            gx.target = touchX
+            gy.target = touchY
+            nextGlance = touchUntil
+        }
+        if (mood == ZunoxMood.THINKING) {
+            gx.target = 0.3f
+            gy.target = -0.28f
+        }
+        if (mood == ZunoxMood.SLEEP) {
+            gx.target = 0f
+            gy.target = 0.14f
+        }
+
+        bx.target = gx.value * 0.22f
+        by.target = sin(time * if (mood == ZunoxMood.SLEEP) 1.2f else 2.1f) * 0.025f +
+            gy.value * 0.12f
+
+        if (mood == ZunoxMood.HAPPY) {
+            by.target = -abs(sin(modeAge * 6f)) * 0.42f
+        }
+
+        pulse *= 0.88f.pow(frameScale)
+        if (mood == ZunoxMood.PLAYING && time >= nextBeat) {
+            pulse = 1f
+            nextBeat = time + 0.5f
+        }
+        if (mood == ZunoxMood.PLAYING) {
+            by.target = -pulse * 0.16f
+            bx.target = sin(time * Math.PI.toFloat() * 2f) * 0.16f
+        }
+        if (mood == ZunoxMood.SURPRISE && modeAge < 0.16f) {
+            by.target = 0.16f
+            q.velocity -= 0.012f * frameScale
+        } else if (mood == ZunoxMood.SURPRISE && modeAge < 0.5f) {
+            by.target = -0.4f
+        }
+        if (mood == ZunoxMood.WINK) by.target = -0.08f
+        if (mood == ZunoxMood.LOVE) {
+            val beat = modeAge % 1f
+            if (beat < 0.1f || beat in 0.22f..0.3f) q.velocity += 0.012f * frameScale
+        }
+        if (mood == ZunoxMood.SAD) {
+            by.target = 0.2f
+            gy.target = 0.18f
+        }
+        if (mood == ZunoxMood.ANGRY) {
+            bx.target = sin(time * 38f) * 0.05f
+            gx.target = 0f
+            gy.target = 0.02f
+        }
+        if (mood == ZunoxMood.DIZZY) {
+            gx.target = cos(time * 8f) * 0.22f
+            gy.target = sin(time * 8f) * 0.16f
+            bx.target = cos(time * 4f) * 0.2f
+        }
+
+        rotation.target = when (mood) {
+            ZunoxMood.WINK -> 0.22f
+            ZunoxMood.DIZZY -> sin(time * 4f) * 0.3f
+            ZunoxMood.THINKING -> 0.14f
+            else -> gx.value * 0.12f
+        }
+        val reference = zunoxReferenceMode(mood)
+        arc.target = reference.arc
+        lid.target = reference.lid
+        angle.target = reference.tilt
+        amp.target = reference.strength + if (mood == ZunoxMood.PLAYING) pulse * 0.4f else 0f
+        eyeWidth.target = reference.eyeWidth
+        eyeHeight.target = reference.eyeHeight
+        tilt.target = reference.arc
+
+        hold += ((if (pressActive && pressMove < 20f) 1f else 0f) - hold) *
+            minOf(0.12f * frameScale, 1f)
+        pokeStrength *= 0.94f.pow(frameScale)
+        pokeTime += 0.4f * frameScale
+
+        listOf(gx, gy, bx, by, q, amp, arc, lid, angle, rotation, eyeWidth, eyeHeight, tilt)
+            .forEach { it.step(frameScale) }
+
+        val tint = when (mood) {
+            ZunoxMood.LOVE -> intArrayOf(0xFF, 0x6F, 0xA5)
+            ZunoxMood.ANGRY -> intArrayOf(0xFF, 0x5A, 0x52)
+            ZunoxMood.SAD -> intArrayOf(0x5B, 0x8C, 0xFF)
+            else -> intArrayOf(0x14, 0xC9, 0xBB)
+        }
+        val blend = minOf(0.34f * frameScale, 1f)
+        bodyRgb = FloatArray(3) { index ->
+            bodyRgb[index] + (tint[index].toFloat() - bodyRgb[index]) * blend
+        }
+
+        val nowMs = time * 1_000f
+        if (nowMs > blinkAtMs + 180f) {
+            blinkAtMs = nowMs + if (Random.nextFloat() < 0.2f) 120f else 2_000f + Random.nextFloat() * 3_000f
+        }
+
+        if (mood == ZunoxMood.SAD && Random.nextFloat() < 0.07f * frameScale) {
+            particles += ZunoxParticle(
+                heart = false,
+                x = if (Random.nextBoolean()) -0.28f else 0.28f,
+                y = 0.3f,
+                velocityY = 0.3f,
+                life = 1f,
+                gravity = 2.4f,
+            )
+        }
+        val iterator = particles.iterator()
+        while (iterator.hasNext()) {
+            val particle = iterator.next()
+            particle.life -= dt * 0.7f
+            if (particle.life <= 0f) {
+                iterator.remove()
+            } else if (particle.life <= 1f) {
+                particle.velocityY += particle.gravity * dt
+                particle.y += particle.velocityY * dt
+            }
+        }
+    }
+
+    fun beginPointer(point: Offset, width: Float, height: Float, mood: ZunoxMood): Boolean {
+        if (mood == ZunoxMood.SLEEP) return false
+        updateAim(point, width, height)
+        pressActive = sqrt(touchX * touchX + touchY * touchY) * 2.2f < 1.1f
+        pressMove = 0f
+        lastPointer = point
+        pokeAngle = atan2(touchY, touchX)
+        pokeStrength = 0.16f
+        pokeTime = 0f
+        return true
+    }
+
+    fun movePointer(point: Offset, width: Float, height: Float): Boolean {
+        pressMove += (point - lastPointer).getDistance()
+        lastPointer = point
+        updateAim(point, width, height)
+        return pressActive && pressMove > 200f
+    }
+
+    private fun updateAim(point: Offset, width: Float, height: Float) {
+        val radius = minOf(width * 0.27f, height * 0.43f).coerceAtLeast(1f)
+        touchX = ((point.x - width / 2f) / (radius * 2.2f)).coerceIn(-0.45f, 0.45f)
+        touchY = ((point.y - height / 2f) / (radius * 2.2f)).coerceIn(-0.35f, 0.35f)
+        touchUntil = time + 1.6f
+    }
+
+    fun finishPointer(durationMs: Long, mood: ZunoxMood): ZunoxMood? {
+        val wasPress = pressActive
+        pressActive = false
+        if (!wasPress || pressMove >= 20f) return null
+        if (durationMs > 450L) {
+            q.velocity += 0.22f
+            return ZunoxMood.SURPRISE
+        }
+        recentTaps.removeAll { time - it > 1.5f }
+        recentTaps += time
+        return when {
+            recentTaps.size >= 6 -> ZunoxMood.ANGRY
+            recentTaps.size >= 4 -> ZunoxMood.DIZZY
+            recentTaps.size == 2 -> ZunoxMood.LOVE
+            else -> listOf(ZunoxMood.SURPRISE, ZunoxMood.HAPPY, ZunoxMood.WINK)[Random.nextInt(3)]
+        }
+    }
+
+    fun cancelPointer() {
+        pressActive = false
+    }
+}
+
 @Composable
 private fun ZunoxLiquidPet(
     mood: ZunoxMood,
-    onTap: () -> Unit,
-    onDoubleTap: () -> Unit,
-    onLongPress: () -> Unit,
+    onGesture: (ZunoxMood) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Unlike the earlier 0..2π timer, this is an elapsed-time clock. The HTML
-    // shape index and rotation therefore never jump back to their first frame.
-    val transition = rememberInfiniteTransition(label = "zunox-reference-clock")
-    val elapsedSeconds by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 10_000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 10_000_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "zunox-elapsed-seconds",
-    )
-    val breathe by transition.animateFloat(
-        initialValue = 0.985f,
-        targetValue = 1.015f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "zunox-breathe",
-    )
-    val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val motion = remember { ZunoxPetMotion() }
+    val currentMood by rememberUpdatedState(mood)
+    val currentOnGesture by rememberUpdatedState(onGesture)
+    var animationFrame by remember { mutableStateOf(0L) }
 
+    LaunchedEffect(Unit) {
+        var previousFrame = 0L
+        while (true) {
+            withFrameNanos { frameTime ->
+                val delta = if (previousFrame == 0L) 1f / 60f
+                else ((frameTime - previousFrame) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                previousFrame = frameTime
+                motion.advance(delta, currentMood)
+                animationFrame += 1L
+            }
+        }
+    }
+
+    val density = LocalDensity.current.density
     Canvas(
         modifier = modifier.pointerInput(Unit) {
-            detectTapGestures(
-                onTap = { currentOnTap() },
-                onDoubleTap = { currentOnDoubleTap() },
-                onLongPress = { currentOnLongPress() },
-            )
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val startedAt = down.uptimeMillis
+                val tracking = motion.beginPointer(down.position, size.width.toFloat(), size.height.toFloat(), currentMood)
+                if (!tracking) {
+                    currentOnGesture(ZunoxMood.SURPRISE)
+                } else {
+                    var released = false
+                    var dragMoodSent = false
+                    while (!released) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.position != motion.lastPointer) {
+                            val dragged = motion.movePointer(change.position, size.width.toFloat(), size.height.toFloat())
+                            if (dragged && !dragMoodSent && currentMood != ZunoxMood.LOVE) {
+                                dragMoodSent = true
+                                currentOnGesture(ZunoxMood.LOVE)
+                            }
+                        }
+                        if (!change.pressed) {
+                            motion.finishPointer(change.uptimeMillis - startedAt, currentMood)?.let(currentOnGesture)
+                            released = true
+                        }
+                        change.consume()
+                    }
+                    if (!released) motion.cancelPointer()
+                }
+            }
         },
     ) {
+        // Reading this frame counter invalidates only the pet drawing, not the chat list.
+        animationFrame
+        val time = motion.time
         val reference = zunoxReferenceMode(mood)
-        val time = elapsedSeconds
-        val speed = reference.speed
-
-        // The standalone HTML sizes its creature from the viewport width. The
-        // previous Compose version sized it from the short hero-box height,
-        // shrinking the mascot to a small orb. Keep the same ~54% screen-width
-        // silhouette while still respecting compact phone heights.
-        val radius = minOf(size.width * 0.27f, size.height * 0.43f) * breathe
-        val center = Offset(
-            x = size.width / 2f + sin(time * 0.65f) * radius * 0.025f,
-            y = size.height / 2f + sin(time * 2.1f) * radius * 0.025f,
-        )
-
+        val radius = (size.width + 36f * density) * 0.27f
+        val center = Offset(size.width / 2f, size.height / 2f)
         val contours = ZunoxReferenceContours
-        val accumulated = time * speed
+        val accumulated = time * reference.speed
         val shapeStep = floor(accumulated / 0.8f).toInt()
         val local = accumulated - shapeStep * 0.8f
-        val morph = if (local < 0.55f) {
+        val transition = if (local < 0.55f) {
             val x = local / 0.55f
             (1f + 2.1f * (x - 1f).pow(3) + 1.1f * (x - 1f).pow(2)).coerceIn(0f, 1f)
         } else {
@@ -787,178 +1060,187 @@ private fun ZunoxLiquidPet(
         }
         val shapeA = contours[((shapeStep % 4) + 4) % 4]
         val shapeB = contours[(((shapeStep + 1) % 4) + 4) % 4]
-        val rotation = time * speed * 0.9f +
-            if (mood == ZunoxMood.THINKING) time * 0.08f else 0f
-
-        val bodyColor = when (mood) {
-            ZunoxMood.LOVE -> Color(0xFFFF6FA5)
-            ZunoxMood.ANGRY -> Color(0xFFFF5A52)
-            ZunoxMood.SAD -> Color(0xFF5B8CFF)
-            else -> Color(0xFF14C9BB)
-        }
-        val pulse = if (mood == ZunoxMood.PLAYING) (sin(time * Math.PI.toFloat() * 2f) + 1f) * 0.5f else 0f
-        val bodyPulse = 1f + pulse * 0.055f
-        val stretchX = when (mood) {
-            ZunoxMood.ANGRY -> sin(time * 38f) * 0.05f
-            ZunoxMood.DIZZY -> cos(time * 4f) * 0.16f
-            else -> sin(time * 0.7f) * 0.018f
-        }
-        val stretchY = when (mood) {
-            ZunoxMood.HAPPY -> -abs(sin(time * 6f)) * 0.07f
-            ZunoxMood.SAD -> 0.045f
-            ZunoxMood.SLEEP -> sin(time * 1.2f) * 0.025f
-            else -> -stretchX * 0.5f
-        }
+        val rotation = time * reference.speed * 0.9f +
+            if (mood == ZunoxMood.THINKING) time * 1.2f else 0f
 
         val path = Path()
         for (index in 0 until ZunoxContourPoints) {
             val angle = index.toFloat() / ZunoxContourPoints * (Math.PI * 2.0).toFloat()
-            val contour = shapeA[index] + (shapeB[index] - shapeA[index]) * morph
-            val radiusAtPoint = radius * (
-                1f + (contour - 1f) * reference.strength + pulse * 0.04f
-            ) * bodyPulse
-            val rotatedAngle = angle + rotation + (shapeStep + morph) * 0.55f
-            val x = center.x + cos(rotatedAngle) * radiusAtPoint * (1f + stretchX)
-            val y = center.y + sin(rotatedAngle) * radiusAtPoint * (1f + stretchY)
+            val contour = shapeA[index] + (shapeB[index] - shapeA[index]) * transition
+            val gap = atan2(sin(angle - motion.pokeAngle), cos(angle - motion.pokeAngle))
+            val pointRadius = radius * (
+                1f + (contour - 1f) * motion.amp.value -
+                    motion.pokeStrength * cos(motion.pokeTime) * exp(-gap * gap * 5f)
+                )
+            val rotatedAngle = angle + rotation + (shapeStep + transition) * 0.55f
+            val x = cos(rotatedAngle) * pointRadius
+            val y = sin(rotatedAngle) * pointRadius
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         path.close()
 
-        // The supplied bot has a solid turquoise/pink/blue/red body and a soft
-        // white specular reflection. It is not the dark blue-gradient sphere
-        // and dark-pupil face from the previous implementation.
-        drawPath(path = path, color = bodyColor)
-        drawPath(
-            path = path,
-            brush = Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = 0.58f), Color.White.copy(alpha = 0.15f), Color.Transparent),
-                center = Offset(center.x - radius * 0.34f, center.y - radius * 0.43f),
-                radius = radius * 0.95f,
-            ),
+        val stretch = -motion.hold * 0.18f + motion.q.value +
+            (motion.by.velocity * 1.6f).coerceIn(-0.12f, 0.12f)
+        val bodyColor = Color(
+            red = motion.bodyRgb[0] / 255f,
+            green = motion.bodyRgb[1] / 255f,
+            blue = motion.bodyRgb[2] / 255f,
         )
-
-        // Original face geometry: two white, orbiting oval/arc eyes. Mood values
-        // use the exact eye proportions and arc/lid parameters from MODES in HTML.
-        val blinkCycle = time % 3.7f
-        val blink = if (blinkCycle in 3.15f..3.34f) {
-            val blinkT = (blinkCycle - 3.15f) / 0.19f
-            if (blinkT < 0.5f) 1f - blinkT * 1.72f else 0.14f + (blinkT - 0.5f) * 1.72f
+        val blinkMs = time * 1_000f
+        val blinkProgress = ((blinkMs - motion.blinkAtMs) / 180f).coerceIn(0f, 1f)
+        val eyeOpen = if (blinkMs > motion.blinkAtMs) {
+            1f - sin(blinkProgress * Math.PI.toFloat()) * 0.92f
         } else {
             1f
         }
-        val gaze = when (mood) {
-            ZunoxMood.THINKING -> Offset(0.30f, -0.28f)
-            ZunoxMood.SAD -> Offset(0f, 0.18f)
-            ZunoxMood.SLEEP -> Offset(0f, 0.14f)
-            ZunoxMood.ANGRY -> Offset(0f, 0.02f)
-            else -> Offset(sin(time * 0.8f) * 0.36f, sin(time * 0.4f) * 0.04f)
-        }
-        val eyeColor = Color.White
 
-        for (eyeIndex in 0..1) {
-            val side = if (eyeIndex == 0) -1f else 1f
-            val ex = side * 0.28f + gaze.x * 0.65f
-            val width = radius * 0.29f * reference.eyeWidth *
-                kotlin.math.sqrt(max(0.25f, 1f - ex * ex * 0.95f))
-            val height = max(width * 0.25f, radius * 0.56f * reference.eyeHeight * blink)
-            val arc = if (mood == ZunoxMood.WINK && eyeIndex == 1) -1f else reference.arc
-            val absArc = abs(arc)
-            val eyeCenter = Offset(
-                x = center.x + ex * radius,
-                y = center.y + (gaze.y * 0.7f - 0.07f) * radius,
+        withTransform({
+            translate(center.x, center.y + motion.hold * radius * 0.18f)
+            rotate(motion.rotation.value * 0.5f * 57.29578f)
+            scale(1f - stretch, 1f + stretch, pivot = Offset.Zero)
+        }) {
+            drawPath(path, color = bodyColor)
+            drawPath(
+                path = path,
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.58f),
+                        Color.White.copy(alpha = 0.15f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(-radius * 0.34f, -radius * 0.43f),
+                    radius = radius * 0.95f,
+                ),
             )
-            val eyePath = Path()
-            when {
-                mood == ZunoxMood.LOVE -> {
-                    val heartSize = width * (0.74f + max(0f, sin(time * 12f)) * 0.12f)
-                    eyePath.moveTo(eyeCenter.x, eyeCenter.y + heartSize * 0.8f)
-                    eyePath.cubicTo(
-                        eyeCenter.x - heartSize * 1.5f, eyeCenter.y - heartSize * 0.1f,
-                        eyeCenter.x - heartSize * 0.7f, eyeCenter.y - heartSize * 1.1f,
-                        eyeCenter.x, eyeCenter.y - heartSize * 0.35f,
-                    )
-                    eyePath.cubicTo(
-                        eyeCenter.x + heartSize * 0.7f, eyeCenter.y - heartSize * 1.1f,
-                        eyeCenter.x + heartSize * 1.5f, eyeCenter.y - heartSize * 0.1f,
-                        eyeCenter.x, eyeCenter.y + heartSize * 0.8f,
-                    )
-                    eyePath.close()
-                    drawPath(eyePath, color = eyeColor)
-                }
-                mood == ZunoxMood.DIZZY -> {
-                    for (step in 0..45) {
-                        val a = step / 45f * (Math.PI * 3.2).toFloat() + time * 9f * if (eyeIndex == 0) -1f else 1f
-                        val r = step / 45f * width * 0.42f
-                        val point = Offset(eyeCenter.x + cos(a.toFloat()) * r, eyeCenter.y + sin(a.toFloat()) * r)
-                        if (step == 0) eyePath.moveTo(point.x, point.y) else eyePath.lineTo(point.x, point.y)
+
+            for (eyeIndex in 0..1) {
+                val side = if (eyeIndex == 0) -1f else 1f
+                val eyeX = side * 0.28f + motion.gx.value.coerceIn(-0.4f, 0.4f) * 0.65f
+                val width = radius * 0.29f * motion.eyeWidth.value *
+                    kotlin.math.sqrt(max(0.25f, 1f - eyeX * eyeX * 0.95f))
+                val height = max(width * 0.25f, radius * 0.56f * motion.eyeHeight.value * eyeOpen)
+                val arc = (if (mood == ZunoxMood.WINK && eyeIndex == 1) -1f else motion.arc.value)
+                    .coerceIn(-1f, 1f)
+                val absoluteArc = abs(arc)
+                val eyeCenter = Offset(eyeX * radius, (motion.gy.value * 0.7f - 0.07f) * radius)
+
+                val drawEye: () -> Unit = {
+                    val eyePath = Path()
+                    when {
+                        mood == ZunoxMood.LOVE -> {
+                            val heartSize = width * (0.74f + max(0f, sin(time * 12f)) * 0.12f)
+                            eyePath.moveTo(eyeCenter.x, eyeCenter.y + heartSize * 0.8f)
+                            eyePath.cubicTo(
+                                eyeCenter.x - heartSize * 1.5f, eyeCenter.y - heartSize * 0.1f,
+                                eyeCenter.x - heartSize * 0.7f, eyeCenter.y - heartSize * 1.1f,
+                                eyeCenter.x, eyeCenter.y - heartSize * 0.35f,
+                            )
+                            eyePath.cubicTo(
+                                eyeCenter.x + heartSize * 0.7f, eyeCenter.y - heartSize * 1.1f,
+                                eyeCenter.x + heartSize * 1.5f, eyeCenter.y - heartSize * 0.1f,
+                                eyeCenter.x, eyeCenter.y + heartSize * 0.8f,
+                            )
+                            eyePath.close()
+                            drawPath(eyePath, color = Color.White)
+                        }
+                        mood == ZunoxMood.DIZZY -> {
+                            var angle = 0f
+                            while (angle < 14f) {
+                                val spiralRadius = angle * radius * 0.013f
+                                val spiralAngle = angle + time * 9f * if (eyeIndex == 0) -1f else 1f
+                                eyePath.lineTo(cos(spiralAngle) * spiralRadius, sin(spiralAngle) * spiralRadius)
+                                angle += 0.3f
+                            }
+                            drawPath(eyePath, color = Color.White, style = Stroke(width = radius * 0.05f))
+                        }
+                        absoluteArc < 0.5f -> {
+                            val factor = 1f - absoluteArc * 2f
+                            val half = max(0f, height - width) / 2f * factor
+                            eyePath.moveTo(eyeCenter.x, eyeCenter.y - half)
+                            eyePath.lineTo(eyeCenter.x, eyeCenter.y + half + 0.01f)
+                            drawPath(
+                                eyePath,
+                                color = Color.White,
+                                style = Stroke(width = minOf(width, height) * (1f - absoluteArc * 1.1f)),
+                            )
+                        }
+                        else -> {
+                            val factor = absoluteArc * 2f - 1f
+                            val half = width * 0.6f * factor
+                            val up = if (arc < 0f) -1f else 1f
+                            eyePath.moveTo(
+                                eyeCenter.x - half - 0.01f,
+                                eyeCenter.y - up * radius * 0.05f * factor,
+                            )
+                            eyePath.quadraticTo(
+                                eyeCenter.x,
+                                eyeCenter.y + up * radius * 0.18f * factor,
+                                eyeCenter.x + half,
+                                eyeCenter.y - up * radius * 0.05f * factor,
+                            )
+                            drawPath(
+                                eyePath,
+                                color = Color.White,
+                                style = Stroke(width = radius * (0.13f - 0.03f * factor)),
+                            )
+                        }
                     }
-                    drawPath(eyePath, color = eyeColor, style = Stroke(width = radius * 0.05f))
                 }
-                absArc < 0.5f -> {
-                    val f = 1f - absArc * 2f
-                    val half = max(0f, height - width) / 2f * f
-                    eyePath.moveTo(eyeCenter.x, eyeCenter.y - half)
-                    eyePath.lineTo(eyeCenter.x, eyeCenter.y + half + 0.01f)
-                    drawPath(
-                        eyePath,
-                        color = eyeColor,
-                        style = Stroke(width = minOf(width, height) * (1f - absArc * 1.1f)),
-                    )
-                }
-                else -> {
-                    val f = absArc * 2f - 1f
-                    val half = width * 0.6f * f
-                    val up = if (arc < 0f) -1f else 1f
-                    eyePath.moveTo(eyeCenter.x - half, eyeCenter.y - up * radius * 0.05f * f)
-                    eyePath.quadraticTo(
-                        eyeCenter.x,
-                        eyeCenter.y + up * radius * 0.18f * f,
-                        eyeCenter.x + half,
-                        eyeCenter.y - up * radius * 0.05f * f,
-                    )
-                    drawPath(
-                        eyePath,
-                        color = eyeColor,
-                        style = Stroke(width = radius * (0.13f - 0.03f * f)),
-                    )
-                }
-            }
 
-            if (mood == ZunoxMood.ANGRY) {
-                val brow = Path().apply {
-                    moveTo(eyeCenter.x - width * 0.58f, eyeCenter.y - height * 0.72f)
-                    lineTo(eyeCenter.x + width * 0.56f, eyeCenter.y - height * 0.42f)
+                if (motion.lid.value > 0.02f && absoluteArc < 0.3f) {
+                    val clipTilt = motion.angle.value * (if (eyeIndex == 1) -1f else 1f) * 57.29578f
+                    withTransform({ rotate(clipTilt, pivot = eyeCenter) }) {
+                        clipRect(
+                            left = eyeCenter.x - radius,
+                            top = eyeCenter.y - height / 2f + height * motion.lid.value,
+                            right = eyeCenter.x + radius,
+                            bottom = eyeCenter.y - height / 2f + height * motion.lid.value + radius * 2f,
+                        ) {
+                            withTransform({ rotate(-clipTilt, pivot = eyeCenter) }) {
+                                drawEye()
+                            }
+                        }
+                    }
+                } else {
+                    drawEye()
                 }
-                drawPath(brow, color = eyeColor, style = Stroke(width = radius * 0.035f))
             }
         }
 
-        if (mood == ZunoxMood.SAD) {
-            drawCircle(
-                color = Color(0xFF8FD8FF),
-                radius = radius * 0.045f,
-                center = Offset(center.x + radius * 0.28f, center.y + radius * 0.44f),
-            )
-        }
-        if (mood == ZunoxMood.LOVE) {
-            repeat(5) { index ->
-                val offsetX = listOf(-0.7f, 0.65f, -0.25f, 0.95f, 0.2f)[index]
-                val floatY = (time * 0.45f + index * 0.2f) % 1.2f
-                val heartSize = radius * 0.10f
+        motion.particles.forEach { particle ->
+            val alpha = particle.life.coerceIn(0f, 1f)
+            if (particle.heart) {
+                val heartSize = radius * 0.2f
                 val heartPath = Path().apply {
-                    moveTo(center.x + offsetX * radius, center.y - radius * (0.88f + floatY))
+                    moveTo(center.x + particle.x * radius, center.y + particle.y * radius + heartSize * 0.8f)
                     cubicTo(
-                        center.x + offsetX * radius - heartSize * 1.5f, center.y - radius * (0.88f + floatY) - heartSize * 0.8f,
-                        center.x + offsetX * radius - heartSize * 0.7f, center.y - radius * (0.88f + floatY) - heartSize * 1.3f,
-                        center.x + offsetX * radius, center.y - radius * (0.88f + floatY) - heartSize * 0.5f,
+                        center.x + particle.x * radius - heartSize * 1.5f,
+                        center.y + particle.y * radius - heartSize * 0.1f,
+                        center.x + particle.x * radius - heartSize * 0.7f,
+                        center.y + particle.y * radius - heartSize * 1.1f,
+                        center.x + particle.x * radius,
+                        center.y + particle.y * radius - heartSize * 0.35f,
                     )
                     cubicTo(
-                        center.x + offsetX * radius + heartSize * 0.7f, center.y - radius * (0.88f + floatY) - heartSize * 1.3f,
-                        center.x + offsetX * radius + heartSize * 1.5f, center.y - radius * (0.88f + floatY) - heartSize * 0.8f,
-                        center.x + offsetX * radius, center.y - radius * (0.88f + floatY),
+                        center.x + particle.x * radius + heartSize * 0.7f,
+                        center.y + particle.y * radius - heartSize * 1.1f,
+                        center.x + particle.x * radius + heartSize * 1.5f,
+                        center.y + particle.y * radius - heartSize * 0.1f,
+                        center.x + particle.x * radius,
+                        center.y + particle.y * radius + heartSize * 0.8f,
                     )
+                    close()
                 }
-                drawPath(heartPath, color = Color(0xFFFF6FA5).copy(alpha = 0.85f))
+                drawPath(heartPath, color = Color(0xFFFF6FA5).copy(alpha = alpha))
+            } else {
+                drawOval(
+                    color = Color(0xFF8FD8FF).copy(alpha = alpha),
+                    topLeft = Offset(
+                        center.x + particle.x * radius - radius * 0.045f,
+                        center.y + particle.y * radius - radius * 0.065f,
+                    ),
+                    size = Size(radius * 0.09f, radius * 0.13f),
+                )
             }
         }
     }
