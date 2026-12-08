@@ -54,6 +54,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,6 +107,7 @@ private data class ZunoxCopy(
     val paused: String,
     val thinking: String,
     val connectionIssue: String,
+    val retryLabel: String,
     val placeholder: String,
     val suggestions: List<String>,
 )
@@ -124,6 +126,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 paused = "DURAKLATILDI",
                 thinking = "ZUNOX DÜŞÜNÜYOR",
                 connectionIssue = "BİRAZ MORALİ BOZULDU",
+                retryLabel = "TEKRAR DENE",
                 placeholder = "Zunox'a bir şey yaz…",
                 suggestions = listOf("Ruh halime göre müzik bul", "Gece için bir liste hazırla", "Ne dinlemeliyim?"),
             )
@@ -139,6 +142,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 paused = "DAYANDIRILIB",
                 thinking = "ZUNOX DÜŞÜNÜR",
                 connectionIssue = "BİRAZ KƏDƏRLƏNDİ",
+                retryLabel = "YENİDƏN SINA",
                 placeholder = "Zunox-a yaz…",
                 suggestions = listOf("Əhvalıma uyğun musiqi tap", "Gecə üçün playlist hazırla", "Nə dinləyim?"),
             )
@@ -154,6 +158,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 paused = "ПАУЗА",
                 thinking = "ZUNOX ДУМАЕТ",
                 connectionIssue = "НЕМНОГО ГРУСТИТ",
+                retryLabel = "ПОВТОРИТЬ",
                 placeholder = "Напиши Zunox…",
                 suggestions = listOf("Подбери музыку под настроение", "Собери ночной плейлист", "Что послушать?"),
             )
@@ -169,6 +174,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
                 paused = "PAUSED",
                 thinking = "ZUNOX IS THINKING",
                 connectionIssue = "FEELING A LITTLE BLUE",
+                retryLabel = "RETRY",
                 placeholder = "Message Zunox…",
                 suggestions = listOf("Find music for my mood", "Build me a late-night playlist", "What should I listen to?"),
             )
@@ -426,12 +432,24 @@ fun ZunoxAssistantScreen(
                             color = Color(0xFF321F25),
                             shape = RoundedCornerShape(14.dp),
                         ) {
-                            Text(
-                                text = error,
-                                color = Color(0xFFFFC4BD),
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(12.dp),
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = error,
+                                    color = Color(0xFFFFC4BD),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = { viewModel.retryLastMessage(musicContext) },
+                                    enabled = !state.isSending,
+                                ) {
+                                    Text(copy.retryLabel, color = Color(0xFFFFD9D4))
+                                }
+                            }
                         }
                     }
                 }
