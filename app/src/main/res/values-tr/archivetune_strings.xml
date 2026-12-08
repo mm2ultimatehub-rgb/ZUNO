@@ -666,6 +666,6 @@
     <string name="discover_screen_eyebrow">ZUNO / MÜZİK KEŞFİ</string>
     <string name="discover_screen_subtitle">Yeni favori sesini keşfet.</string>
     <string name="settings_hub_eyebrow">ZUNO / KONTROL MERKEZİ</string>
-    <string name="settings_hub_title">ZUNO'yu kendine göre ayarla</string>
+    <string name="settings_hub_title">ZUNO ayarlarını kendine göre düzenle</string>
     <string name="settings_hub_subtitle">Çalma, görünüm ve dinleme deneyimini kişiselleştir.</string>
 </resources>
