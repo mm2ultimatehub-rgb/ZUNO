@@ -209,6 +209,9 @@ fun LibraryScreen(
                     }.windowInsetsPadding(WindowInsets.statusBars)
                     .padding(top = AppBarHeight),
         ) {
+            LibraryLandingHeader(
+                onOpenLocalSongs = { navController.navigate("local_songs") },
+            )
             val tabListState = rememberLazyListState()
             val coroutineScope = rememberCoroutineScope()
             val selectPage: (Int) -> Unit =
@@ -292,6 +295,68 @@ fun LibraryScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun LibraryLandingHeader(
+    onOpenLocalSongs: () -> Unit,
+) {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = LibraryContentHorizontalPadding,
+                    vertical = 10.dp,
+                ),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.library_screen_eyebrow),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ZunoBrandColors.AquaBright,
+                )
+                Text(
+                    text = stringResource(R.string.filter_library),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FilledTonalButton(
+                onClick = onOpenLocalSongs,
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.snippet_folder),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.local_files),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Text(
+            text = stringResource(R.string.library_screen_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
