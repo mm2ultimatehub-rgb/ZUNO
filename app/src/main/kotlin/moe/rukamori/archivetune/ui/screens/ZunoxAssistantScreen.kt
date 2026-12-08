@@ -265,7 +265,13 @@ fun ZunoxAssistantScreen(
                 ZunoxLiquidPet(
                     mood = mood,
                     onTap = {
-                        gestureMood = ZunoxMood.HAPPY
+                        gestureMood = when (gestureToken % 5) {
+                            0 -> ZunoxMood.HAPPY
+                            1 -> ZunoxMood.WINK
+                            2 -> ZunoxMood.ANGRY
+                            3 -> ZunoxMood.DIZZY
+                            else -> ZunoxMood.SLEEP
+                        }
                         gestureToken += 1
                     },
                     onDoubleTap = {
