@@ -62,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -654,12 +655,18 @@ private fun ZunoxLiquidPet(
         label = "zunox-breathe",
     )
 
+    // pointerInput(Unit) keeps its coroutine alive across recompositions. Keep the
+    // gesture callbacks current so taps use the latest Compose state, not stale captures.
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+
     Canvas(
         modifier = modifier.pointerInput(Unit) {
             androidx.compose.foundation.gestures.detectTapGestures(
-                onTap = { onTap() },
-                onDoubleTap = { onDoubleTap() },
-                onLongPress = { onLongPress() },
+                onTap = { currentOnTap() },
+                onDoubleTap = { currentOnDoubleTap() },
+                onLongPress = { currentOnLongPress() },
             )
         },
     ) {
