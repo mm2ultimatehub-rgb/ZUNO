@@ -1106,12 +1106,15 @@ private fun ZunoxLiquidPet(
         for (index in 0 until ZunoxContourPoints) {
             val angle = index.toFloat() / ZunoxContourPoints * (Math.PI * 2.0).toFloat()
             val contour = shapeA[index] + (shapeB[index] - shapeA[index]) * transition
-            val gap = atan2(sin(angle - motion.pokeAngle), cos(angle - motion.pokeAngle))
+            val rotatedAngle = angle + rotation + (shapeStep + minOf(transition, 1f)) * 0.55f
+            val gap = atan2(
+                sin(rotatedAngle - motion.pokeAngle),
+                cos(rotatedAngle - motion.pokeAngle),
+            )
             val pointRadius = radius * (
                 1f + (contour - 1f) * motion.amp.value -
                     motion.pokeStrength * cos(motion.pokeTime) * exp(-gap * gap * 5f)
                 )
-            val rotatedAngle = angle + rotation + (shapeStep + transition) * 0.55f
             val x = cos(rotatedAngle) * pointRadius
             val y = sin(rotatedAngle) * pointRadius
             if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
