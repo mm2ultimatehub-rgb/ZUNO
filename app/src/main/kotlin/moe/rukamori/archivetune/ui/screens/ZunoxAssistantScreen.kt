@@ -33,12 +33,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -91,6 +89,7 @@ private val ZunoxMuted = Color(0xFF9BB0B9)
 
 private data class ZunoxCopy(
     val subtitle: String,
+    val welcome: String,
     val tagline: String,
     val wake: String,
     val awake: String,
@@ -106,6 +105,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
         "tr" ->
             ZunoxCopy(
                 subtitle = "Zunox • müzik arkadaşın",
+                welcome = "Selam! Ben Zunox. Nasıl bir müzik havasındasın? Birlikte sana uygun şarkıları bulalım.",
                 tagline = "Bir sonraki şarkının havasını birlikte bulalım.",
                 wake = "DOKUN VE ZUNOX'U UYANDIR",
                 awake = "ZUNOX HAZIR",
@@ -118,6 +118,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
         "az" ->
             ZunoxCopy(
                 subtitle = "Zunox • musiqi yoldaşın",
+                welcome = "Salam! Mən Zunox-am. Hansı əhvalda musiqi dinləmək istəyirsən? Gəlin birlikdə tapaq.",
                 tagline = "Növbəti mahnının əhvalını birlikdə tapaq.",
                 wake = "TOXUN VƏ ZUNOX-U OYAT",
                 awake = "ZUNOX HAZIRDIR",
@@ -130,6 +131,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
         "ru" ->
             ZunoxCopy(
                 subtitle = "Zunox • твой музыкальный спутник",
+                welcome = "Привет! Я Zunox. Какую музыку тебе хочется послушать? Давай найдём её вместе.",
                 tagline = "Давай вместе найдём музыку под твоё настроение.",
                 wake = "КОСНИСЬ, ЧТОБЫ РАЗБУДИТЬ ZUNOX",
                 awake = "ZUNOX ГОТОВ",
@@ -142,6 +144,7 @@ private fun zunoxCopy(language: String): ZunoxCopy =
         else ->
             ZunoxCopy(
                 subtitle = "Zunox • your music companion",
+                welcome = "Hey! I am Zunox. Tell me what you feel like listening to, and let us find your next soundtrack.",
                 tagline = "Let's find the right soundtrack for your next moment.",
                 wake = "TAP TO WAKE ZUNOX",
                 awake = "ZUNOX IS READY",
@@ -307,7 +310,7 @@ fun ZunoxAssistantScreen(
                             ),
                         ) {
                             Text(
-                                text = if (index == 0 && !message.fromUser) copy.tagline else message.text,
+                                text = if (index == 0 && !message.fromUser) copy.welcome else message.text,
                                 color = ZunoxText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.padding(horizontal = 15.dp, vertical = 12.dp),
