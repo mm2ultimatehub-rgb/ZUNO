@@ -64,10 +64,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -204,6 +204,7 @@ private enum class ZunoxMood {
     ANGRY,
     DIZZY,
     SLEEP,
+    WORK,
 }
 
 @Composable
@@ -251,7 +252,7 @@ fun ZunoxAssistantScreen(
                 ZunoxMood.SAD -> 3_000L
                 ZunoxMood.ANGRY -> 2_600L
                 ZunoxMood.DIZZY -> 2_800L
-                ZunoxMood.SLEEP -> 0L
+                ZunoxMood.SLEEP, ZunoxMood.WORK -> 0L
                 else -> 2_400L
             }
             if (duration > 0L) {
@@ -349,7 +350,7 @@ fun ZunoxAssistantScreen(
                 Text(
                     text =
                         when (mood) {
-                            ZunoxMood.THINKING -> copy.thinking
+                            ZunoxMood.THINKING, ZunoxMood.WORK -> copy.thinking
                             ZunoxMood.SAD -> copy.connectionIssue
                             ZunoxMood.PLAYING -> copy.playing
                             ZunoxMood.HAPPY,
@@ -716,6 +717,7 @@ private fun zunoxReferenceMode(mood: ZunoxMood): ZunoxReferenceMode =
         ZunoxMood.ANGRY -> ZunoxReferenceMode(0.9f, 2.4f, 1.1f, 0.9f, 0f, 0.45f, 0.45f)
         ZunoxMood.DIZZY -> ZunoxReferenceMode(0.7f, 2.2f, 1.2f, 1f, 0f, 0f, 0f)
         ZunoxMood.SLEEP -> ZunoxReferenceMode(0.2f, 0.25f, 1f, 1f, 1f, 0f, 0f)
+        ZunoxMood.WORK -> ZunoxReferenceMode(1f, 1f, 1.05f, 0.75f, 0f, 0.2f, 0f)
     }
 
 private class ZunoxSpring(
@@ -794,7 +796,8 @@ private class ZunoxPetMotion {
         time += dt
         val currentReference = zunoxReferenceMode(mood)
         shapeClock += dt * currentReference.speed
-        contourRotation += dt * currentReference.speed * 0.9f
+        contourRotation += dt * currentReference.speed * 0.9f +
+            if (mood == ZunoxMood.WORK) dt * 1.2f else 0f
         if (mood != activeMood) {
             activeMood = mood
             modeAge = 0f
@@ -835,6 +838,10 @@ private class ZunoxPetMotion {
         if (mood == ZunoxMood.THINKING) {
             gx.target = 0.3f
             gy.target = -0.28f
+        }
+        if (mood == ZunoxMood.WORK) {
+            gx.target = if (floor(time * 1.8f).toInt() % 2 != 0) 0.25f else -0.25f
+            gy.target = 0.05f
         }
         if (mood == ZunoxMood.SLEEP) {
             gx.target = 0f
@@ -1069,7 +1076,11 @@ private fun ZunoxLiquidPet(
         val time = motion.time
         val reference = zunoxReferenceMode(mood)
         val radius = (size.width + 36f * density) * 0.27f
-        val center = Offset(size.width / 2f, size.height / 2f)
+        val center = Offset(
+            size.width / 2f + motion.bx.value * radius,
+            size.height / 2f + motion.by.value * radius,
+        )
+        val particleOrigin = Offset(size.width / 2f, size.height / 2f)
         val contours = ZunoxReferenceContours
         val accumulated = motion.shapeClock
         val shapeStep = floor(accumulated / 0.8f).toInt()
@@ -1121,20 +1132,8 @@ private fun ZunoxLiquidPet(
             scale(1f - stretch, 1f + stretch, pivot = Offset.Zero)
         }) {
             drawPath(path, color = bodyColor)
-            drawPath(
-                path = path,
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.58f),
-                        Color.White.copy(alpha = 0.15f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(-radius * 0.34f, -radius * 0.43f),
-                    radius = radius * 0.95f,
-                ),
-            )
-
-            for (eyeIndex in 0..1) {
+            clipPath(path) {
+                for (eyeIndex in 0..1) {
                 val side = if (eyeIndex == 0) -1f else 1f
                 val eyeX = side * 0.28f + motion.gx.value.coerceIn(-0.4f, 0.4f) * 0.65f
                 val width = radius * 0.29f * motion.eyeWidth.value *
@@ -1225,6 +1224,7 @@ private fun ZunoxLiquidPet(
                 } else {
                     drawEye()
                 }
+                }
             }
         }
 
@@ -1233,22 +1233,22 @@ private fun ZunoxLiquidPet(
             if (particle.heart) {
                 val heartSize = radius * 0.2f
                 val heartPath = Path().apply {
-                    moveTo(center.x + particle.x * radius, center.y + particle.y * radius + heartSize * 0.8f)
+                    moveTo(particleOrigin.x + particle.x * radius, particleOrigin.y + particle.y * radius + heartSize * 0.8f)
                     cubicTo(
-                        center.x + particle.x * radius - heartSize * 1.5f,
-                        center.y + particle.y * radius - heartSize * 0.1f,
-                        center.x + particle.x * radius - heartSize * 0.7f,
-                        center.y + particle.y * radius - heartSize * 1.1f,
-                        center.x + particle.x * radius,
-                        center.y + particle.y * radius - heartSize * 0.35f,
+                        particleOrigin.x + particle.x * radius - heartSize * 1.5f,
+                        particleOrigin.y + particle.y * radius - heartSize * 0.1f,
+                        particleOrigin.x + particle.x * radius - heartSize * 0.7f,
+                        particleOrigin.y + particle.y * radius - heartSize * 1.1f,
+                        particleOrigin.x + particle.x * radius,
+                        particleOrigin.y + particle.y * radius - heartSize * 0.35f,
                     )
                     cubicTo(
-                        center.x + particle.x * radius + heartSize * 0.7f,
-                        center.y + particle.y * radius - heartSize * 1.1f,
-                        center.x + particle.x * radius + heartSize * 1.5f,
-                        center.y + particle.y * radius - heartSize * 0.1f,
-                        center.x + particle.x * radius,
-                        center.y + particle.y * radius + heartSize * 0.8f,
+                        particleOrigin.x + particle.x * radius + heartSize * 0.7f,
+                        particleOrigin.y + particle.y * radius - heartSize * 1.1f,
+                        particleOrigin.x + particle.x * radius + heartSize * 1.5f,
+                        particleOrigin.y + particle.y * radius - heartSize * 0.1f,
+                        particleOrigin.x + particle.x * radius,
+                        particleOrigin.y + particle.y * radius + heartSize * 0.8f,
                     )
                     close()
                 }
@@ -1257,8 +1257,8 @@ private fun ZunoxLiquidPet(
                 drawOval(
                     color = Color(0xFF8FD8FF).copy(alpha = alpha),
                     topLeft = Offset(
-                        center.x + particle.x * radius - radius * 0.045f,
-                        center.y + particle.y * radius - radius * 0.065f,
+                        particleOrigin.x + particle.x * radius - radius * 0.045f,
+                        particleOrigin.y + particle.y * radius - radius * 0.065f,
                     ),
                     size = Size(radius * 0.09f, radius * 0.13f),
                 )
