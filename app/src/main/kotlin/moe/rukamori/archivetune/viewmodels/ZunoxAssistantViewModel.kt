@@ -221,7 +221,7 @@ class ZunoxAssistantViewModel
 
         companion object {
             private const val MaxAttempts = 3
-            private val StatusCodeRegex = Regex("""AI API failed \\((\\d{3})\\)""")
+            private val StatusCodeRegex = Regex("""AI API failed \((\d{3})\)""")
 
             private const val ZunoxSystemPrompt = """
                 You are Zunox, the friendly music companion built into the ZUNO music player.
