@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 169
-        versionName = "16.0.27" // ZUNO navigation and library refresh
+        versionCode = 170
+        versionName = "16.0.28" // ZUNO Now Playing refresh and update reliability
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

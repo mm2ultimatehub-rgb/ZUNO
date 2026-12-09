@@ -51,6 +51,7 @@ jobs:
               "app-gms-mobile-universal-release.apk"
               "app-gms-tv-universal-release.apk"
               "app-foss-mobile-universal-release.apk"
+              "zuno-updates.json"
             )
             MISSING_ASSETS=()
             for asset in "${EXPECTED_ASSETS[@]}"; do
@@ -551,3 +552,17 @@ jobs:
               fi
             fi
           fi
+
+      - name: Publish update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="v${{ needs.check-version.outputs.new_version }}"
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" \
+            --jq '[.[] | select(.draft == false and .prerelease == false) | {tag_name, name, body, published_at, html_url, draft, prerelease, assets: [.assets[] | {name, browser_download_url, size}]}]' \
+            > zuno-updates.json
+          jq -e --arg tag "$TAG" 'length > 0 and any(.[]; .tag_name == $tag and any(.assets[]; .name == "app-gms-mobile-arm64-release.apk"))' zuno-updates.json >/dev/null
+          gh release upload "$TAG" zuno-updates.json --clobber
+          echo "Published update manifest for $TAG"

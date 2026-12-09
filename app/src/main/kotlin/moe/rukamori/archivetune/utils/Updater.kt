@@ -336,6 +336,36 @@ object Updater {
         perPage: Int,
         cachedEtag: String?,
     ): ReleasesNetworkResult {
+        // Prefer the release-hosted manifest to avoid depending on the unauthenticated
+        // GitHub REST API rate limit on every installed client.
+        val manifestResponse =
+            try {
+                client.get("$stableReleaseBaseUrl/latest/download/zuno-updates.json") {
+                    timeout { requestTimeoutMillis = 8_000 }
+                    headers {
+                        append("Accept", "application/json")
+                        append("User-Agent", "ZUNO")
+                    }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+
+        if (manifestResponse?.status == HttpStatusCode.OK) {
+            val manifestBody = manifestResponse.bodyAsText()
+            if (runCatching { JSONArray(manifestBody) }.isSuccess) {
+                return ReleasesNetworkResult(
+                    status = HttpStatusCode.OK,
+                    body = manifestBody,
+                    etag = manifestResponse.headers["ETag"],
+                )
+            }
+        }
+
+        // Older releases do not contain the manifest yet; retain the API as a
+        // backward-compatible fallback until a manifest-bearing release is published.
         val response: HttpResponse =
             client.get("https://api.github.com/repos/$releaseOwner/$releaseRepo/releases?per_page=$perPage") {
                 timeout { requestTimeoutMillis = 10_000 }
