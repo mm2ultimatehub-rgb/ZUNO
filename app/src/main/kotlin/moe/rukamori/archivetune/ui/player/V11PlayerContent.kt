@@ -14,7 +14,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -26,6 +25,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,6 +124,9 @@ import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
+import moe.rukamori.archivetune.db.entities.LyricsEntity
+import moe.rukamori.archivetune.lyrics.LyricsEntry
+import moe.rukamori.archivetune.lyrics.LyricsUtils
 import moe.rukamori.archivetune.playback.PlayerConnection
 import moe.rukamori.archivetune.playback.queues.YouTubeQueue
 import moe.rukamori.archivetune.ui.component.BottomSheetState
@@ -242,6 +246,46 @@ fun V11PlayerContent(
         )
     val titleActions = rememberPlayerTitleActions(mediaMetadata, navController, state)
     val queue by playerConnection.queue.collectAsState()
+    val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+    val rawLyrics = currentLyrics?.lyrics.orEmpty()
+    val lyricsAreTimed = remember(rawLyrics) {
+        rawLyrics.isNotBlank() &&
+            rawLyrics != LyricsEntity.LYRICS_NOT_FOUND &&
+            (LyricsUtils.isTtml(rawLyrics) || LyricsUtils.isLineSyncedLrc(rawLyrics))
+    }
+    val lyricsPreviewEntries = remember(rawLyrics) {
+        if (rawLyrics.isBlank() || rawLyrics == LyricsEntity.LYRICS_NOT_FOUND) {
+            emptyList()
+        } else {
+            runCatching {
+                val parsed =
+                    when {
+                        LyricsUtils.isTtml(rawLyrics) -> LyricsUtils.parseTtml(rawLyrics)
+                        LyricsUtils.isLineSyncedLrc(rawLyrics) -> LyricsUtils.parseLyrics(rawLyrics)
+                        else -> emptyList()
+                    }
+                parsed.ifEmpty {
+                    LyricsUtils.displayLyricsText(rawLyrics)
+                        .lineSequence()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .map { line -> LyricsEntry(time = 0L, text = line) }
+                        .toList()
+                }
+            }.getOrElse { emptyList() }
+        }
+    }
+    val activeLyricsIndex = remember(lyricsPreviewEntries, lyricsAreTimed, position) {
+        if (lyricsPreviewEntries.isEmpty()) {
+            -1
+        } else if (lyricsAreTimed) {
+            lyricsPreviewEntries.indexOfLast { it.time <= position }.coerceAtLeast(0)
+        } else {
+            minOf(1, lyricsPreviewEntries.lastIndex)
+        }
+    }
+    val lyricsEmptyLabel =
+        stringResource(if (currentLyrics == null) R.string.lyrics else R.string.lyrics_not_found)
     val trackKey = V11TrackKey(mediaMetadata.id, queue.currentIndex)
     val frame = V11Frame(trackKey, mediaMetadata, thumbnailSwapState.displayUrl)
     val swipeState = remember { V11SwipeState() }
@@ -285,6 +329,25 @@ fun V11PlayerContent(
         )
     }
     val details: @Composable (compact: Boolean, wide: Boolean) -> Unit = { compact, wide ->
+        ZunoLyricsPreview(
+            entries = lyricsPreviewEntries,
+            activeIndex = activeLyricsIndex,
+            primaryColor = palette.onField,
+            mutedColor = palette.onField,
+            emptyLabel = lyricsEmptyLabel,
+            onClick = onLyricsClick,
+        )
+        Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+        V11SeekSection(
+            sliderPosition = sliderPosition,
+            position = position,
+            duration = duration,
+            isPlaying = isPlaying,
+            palette = palette,
+            onSliderValueChange = onSliderValueChange,
+            onSliderValueChangeFinished = onSliderValueChangeFinished,
+        )
+        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
         V11Metadata(
             frame = frame,
             swipeState = swipeState,
@@ -294,16 +357,6 @@ fun V11PlayerContent(
             onTitleLongClick = titleActions.onCopyTitle,
             onArtistClick = titleActions.onArtistClick,
             onArtistLongClick = titleActions.onCopyArtists,
-        )
-        Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
-        V11SeekSection(
-            sliderPosition = sliderPosition,
-            position = position,
-            duration = duration,
-            isPlaying = isPlaying,
-            palette = palette,
-            onSliderValueChange = onSliderValueChange,
-            onSliderValueChangeFinished = onSliderValueChangeFinished,
         )
         Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
         V11TransportGroup(
@@ -400,10 +453,18 @@ fun V11PlayerContent(
                 header()
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxWidth().weight(1f),
-                    contentAlignment = Alignment.Center,
+                    contentAlignment = Alignment.TopStart,
                 ) {
                     val cap = if (wide) 480.dp else 400.dp
-                    artwork(minOf(maxWidth - 64.dp, maxHeight * 0.86f, cap))
+                    val artSize = minOf(maxWidth - 64.dp, maxHeight * 0.86f, cap)
+                    Box(
+                        modifier = Modifier.offset(
+                            x = -(artSize * 0.12f),
+                            y = -(artSize * 0.045f),
+                        ),
+                    ) {
+                        artwork(artSize)
+                    }
                 }
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                     details(compact, wide)
@@ -509,11 +570,24 @@ private fun V11ArtworkStage(
         animationSpec = motion.defaultSpatialSpec(),
         label = "v11CardScale",
     )
-    val cardCorner by animateDpAsState(
-        targetValue = if (isPlaying) artSize * 0.1f else artSize * 0.2f,
-        animationSpec = motion.defaultSpatialSpec(),
-        label = "v11CardCorner",
-    )
+    val coverShapeProgress = remember { Animatable(2f) }
+    LaunchedEffect(isPlaying, animationsDisabled) {
+        if (!isPlaying || animationsDisabled) {
+            coverShapeProgress.animateTo(
+                targetValue = 2f,
+                animationSpec = tween(durationMillis = 420),
+            )
+        } else {
+            coverShapeProgress.snapTo(0f)
+            while (true) {
+                coverShapeProgress.animateTo(1f, tween(durationMillis = 1_350))
+                coverShapeProgress.animateTo(2f, tween(durationMillis = 1_350))
+                coverShapeProgress.animateTo(3f, tween(durationMillis = 1_350))
+                coverShapeProgress.animateTo(4f, tween(durationMillis = 1_350))
+                coverShapeProgress.snapTo(0f)
+            }
+        }
+    }
 
     val latestKey by rememberUpdatedState(frame.key)
     val latestHapticsEnabled by rememberUpdatedState(hapticsEnabled)
@@ -567,7 +641,7 @@ private fun V11ArtworkStage(
             },
             label = "v11Artwork",
         ) { shown ->
-            val shape = RoundedCornerShape(cardCorner)
+            val shape = MorphingCoverShape(coverShapeProgress.value)
             Box(
                 modifier =
                     Modifier
@@ -582,6 +656,17 @@ private fun V11ArtworkStage(
                             this.shape = shape
                             clip = true
                         }.background(palette.onField.copy(alpha = 0.12f))
+                        .border(
+                            width = 1.25.dp,
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.66f),
+                                    palette.accent.copy(alpha = 0.24f),
+                                    Color.White.copy(alpha = 0.16f),
+                                ),
+                            ),
+                            shape = shape,
+                        )
                         .pointerInput(isRtl) {
                             val tracker = VelocityTracker()
                             val nextSign = if (isRtl) 1f else -1f
@@ -773,18 +858,17 @@ private fun V11SeekSection(
         label = "v11TimeScale",
     )
     Column(modifier = Modifier.fillMaxWidth()) {
-        WavySliderExpressive(
-            value = { smoothFraction.value },
-            onValueChange = { fraction -> onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong()) },
-            onValueCommit = { onSliderValueChangeFinished() },
+        ZunoWaveSeekBar(
+            value = smoothFraction.value,
+            onValueChange = { fraction ->
+                onSliderValueChange((fraction * duration.coerceAtLeast(0L)).toLong())
+            },
+            onValueChangeFinished = onSliderValueChangeFinished,
             enabled = knownDuration,
-            activeTrackColor = palette.accent,
-            inactiveTrackColor = palette.onField.copy(alpha = 0.18f),
-            thumbColor = palette.accent,
             isPlaying = isPlaying,
-            strokeWidth = 6.dp,
-            thumbRadius = 9.dp,
-            modifier = Modifier.fillMaxWidth().height(40.dp),
+            activeColor = palette.accent,
+            inactiveColor = palette.onField,
+            modifier = Modifier.fillMaxWidth(),
         )
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
