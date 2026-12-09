@@ -153,22 +153,26 @@ internal fun v11PaletteFrom(
     darkTheme: Boolean,
     fallback: ColorScheme,
 ): V11Palette {
-    val artworkAmbient = seeds?.second?.toHct()?.let { seed ->
-        seed.withTone(if (darkTheme) 25.0 else 88.0).toColor()
-    }
+    val artworkSeed = seeds?.first?.toHct()
+    val accentSeed = (seeds?.second ?: seeds?.first)?.toHct()
+    val artworkField = artworkSeed?.withTone(if (darkTheme) 30.0 else 93.0)?.toColor()
+    val artworkAccent = accentSeed?.withTone(if (darkTheme) 82.0 else 36.0)?.toColor()
+    val artworkAmbient = accentSeed?.withTone(if (darkTheme) 42.0 else 86.0)?.toColor()
+
     return if (darkTheme) {
         V11Palette(
-            field = ZunoBrandColors.CanvasRaised,
-            onField = ZunoBrandColors.TextPrimary,
-            accent = ZunoBrandColors.Aqua,
-            onAccent = Color(0xFF06282A),
+            // Keep the surface richly tinted by the active cover instead of forcing black.
+            field = artworkField ?: ZunoBrandColors.CanvasRaised,
+            onField = Color(0xFFF8FBFB),
+            accent = artworkAccent ?: ZunoBrandColors.Aqua,
+            onAccent = Color(0xFF102022),
             ambient = artworkAmbient ?: fallback.secondaryContainer,
         )
     } else {
         V11Palette(
-            field = Color(0xFFF2FAF9),
-            onField = Color(0xFF102426),
-            accent = ZunoBrandColors.AquaDeep,
+            field = artworkField ?: Color(0xFFF2FAF9),
+            onField = Color(0xFF172729),
+            accent = artworkAccent ?: ZunoBrandColors.AquaDeep,
             onAccent = Color.White,
             ambient = artworkAmbient ?: fallback.secondaryContainer,
         )
@@ -491,42 +495,66 @@ private fun V11Header(
     onMenuClick: () -> Unit,
 ) {
     val iconColors = IconButtonDefaults.iconButtonColors(contentColor = palette.onField)
+    val iconSurfaceBorder = BorderStroke(1.dp, palette.onField.copy(alpha = 0.14f))
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onCollapseClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(
-                painter = painterResource(R.drawable.expand_more),
-                contentDescription = stringResource(R.string.player_collapse),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Surface(
+            shape = CircleShape,
+            color = palette.onField.copy(alpha = 0.075f),
+            border = iconSurfaceBorder,
         ) {
-            Text(
-                text = stringResource(R.string.now_playing),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = palette.accent,
-                maxLines = 1,
-            )
-            if (!queueTitle.isNullOrBlank()) {
-                Text(
-                    text = queueTitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.onField.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    modifier = Modifier.basicMarquee(),
+            IconButton(onClick = onCollapseClick, colors = iconColors) {
+                Icon(
+                    painter = painterResource(R.drawable.expand_more),
+                    contentDescription = stringResource(R.string.player_collapse),
                 )
             }
         }
-        IconButton(onClick = onMenuClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(
-                painter = painterResource(R.drawable.more_vert),
-                contentDescription = stringResource(R.string.more_label),
-            )
+        Box(
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = palette.ambient.copy(alpha = 0.18f),
+                border = BorderStroke(1.dp, palette.onField.copy(alpha = 0.13f)),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 7.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.now_playing),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.onField,
+                        maxLines = 1,
+                    )
+                    if (!queueTitle.isNullOrBlank()) {
+                        Text(
+                            text = queueTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.onField.copy(alpha = 0.68f),
+                            maxLines = 1,
+                            modifier = Modifier.basicMarquee(),
+                        )
+                    }
+                }
+            }
+        }
+        Surface(
+            shape = CircleShape,
+            color = palette.onField.copy(alpha = 0.075f),
+            border = iconSurfaceBorder,
+        ) {
+            IconButton(onClick = onMenuClick, colors = iconColors) {
+                Icon(
+                    painter = painterResource(R.drawable.more_vert),
+                    contentDescription = stringResource(R.string.more_label),
+                )
+            }
         }
     }
 }
@@ -623,8 +651,9 @@ private fun V11ArtworkStage(
         ZunoPulseVisualizer(
             audioSessionId = audioSessionId,
             isPlaying = isPlaying,
+            shapeProgress = coverShapeProgress.value,
             color = palette.accent,
-            modifier = Modifier.size(artSize * 1.22f),
+            modifier = Modifier.size(artSize * 1.18f),
         )
         AnimatedContent(
             targetState = frame,
@@ -666,9 +695,9 @@ private fun V11ArtworkStage(
                             width = 1.25.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(
-                                    Color.White.copy(alpha = 0.66f),
-                                    palette.accent.copy(alpha = 0.24f),
-                                    Color.White.copy(alpha = 0.16f),
+                                    palette.onField.copy(alpha = 0.64f),
+                                    palette.accent.copy(alpha = 0.46f),
+                                    palette.onField.copy(alpha = 0.18f),
                                 ),
                             ),
                             shape = shape,
@@ -922,9 +951,9 @@ private fun V11TransportGroup(
     val nextLabel = stringResource(R.string.next)
     val playPauseLabel = stringResource(if (isPlaying) R.string.player_pause else R.string.play)
     val playStateLabel = stringResource(if (isPlaying) R.string.player_state_playing else R.string.player_state_paused)
-    val tonal = Color.White.copy(alpha = 0.075f)
-    val playSurface = Color(0xFFE6EAEE)
-    val playContent = Color(0xFF050505)
+    val tonal = palette.onField.copy(alpha = 0.09f)
+    val playSurface = palette.accent
+    val playContent = palette.onAccent
     val motion = MaterialTheme.motionScheme
 
     ButtonGroup(
@@ -1117,7 +1146,6 @@ private fun V11ActionToolbar(
     val animationsDisabled = LocalAnimationsDisabled.current
     val scope = rememberCoroutineScope()
     val likeScale = remember { Animatable(1f) }
-    val iconColors = IconButtonDefaults.iconButtonColors(contentColor = palette.onAccent)
     val countdown = makeTimeString(sleepTimerTimeLeft.coerceAtLeast(0L))
     val sleepDescription =
         if (sleepTimerEnabled) {
@@ -1179,7 +1207,7 @@ private fun V11ActionToolbar(
                     }
                 },
                 colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = if (liked) Color.White else palette.onField.copy(alpha = 0.78f),
+                    contentColor = if (liked) palette.accent else palette.onField.copy(alpha = 0.78f),
                 ),
             ) {
                 Icon(
@@ -1197,7 +1225,7 @@ private fun V11ActionToolbar(
             IconButton(
                 onClick = onSleepTimerClick,
                 colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = if (sleepTimerEnabled) Color.White else palette.onField.copy(alpha = 0.78f),
+                    contentColor = if (sleepTimerEnabled) palette.accent else palette.onField.copy(alpha = 0.78f),
                 ),
                 modifier = Modifier.semantics { this.stateDescription = sleepDescription },
             ) {
