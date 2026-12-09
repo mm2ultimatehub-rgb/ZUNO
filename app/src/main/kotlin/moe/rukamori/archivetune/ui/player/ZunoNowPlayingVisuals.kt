@@ -6,8 +6,15 @@
 
 package moe.rukamori.archivetune.ui.player
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -17,6 +24,7 @@ import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.PathMeasure
 import android.graphics.Typeface
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -47,6 +55,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import moe.rukamori.archivetune.LocalAnimationsDisabled
 import moe.rukamori.archivetune.lyrics.LyricsEntry
 import kotlin.math.PI
 import kotlin.math.cos
@@ -120,86 +129,122 @@ internal fun ZunoLyricsPreview(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val previous = entries.getOrNull(activeIndex - 1)?.text.orEmpty().ifBlank { "• • •" }
-    val current = entries.getOrNull(activeIndex)?.text.orEmpty().ifBlank { emptyLabel }
-    val next = entries.getOrNull(activeIndex + 1)?.text.orEmpty().ifBlank { " " }
+    val animationsDisabled = LocalAnimationsDisabled.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val previousSize = with(density) { 10.5.sp.toPx() }
-    val currentSize = with(density) { 14.5.sp.toPx() }
+    val currentSize = with(density) { 16.sp.toPx() }
 
-    Canvas(
+    AnimatedContent(
+        targetState = activeIndex,
+        transitionSpec = {
+            val movingForward = targetState >= initialState
+            val enterSpec = if (animationsDisabled) snap() else tween<Int>(420)
+            val exitSpec = if (animationsDisabled) snap() else tween<Int>(340)
+            val fadeEnterSpec = if (animationsDisabled) snap() else tween<Float>(420)
+            val fadeExitSpec = if (animationsDisabled) snap() else tween<Float>(280)
+            (fadeIn(animationSpec = fadeEnterSpec) +
+                slideInVertically(
+                    animationSpec = enterSpec,
+                    initialOffsetY = { height ->
+                        if (movingForward) height / 3 else -height / 3
+                    },
+                )) togetherWith
+                (fadeOut(animationSpec = fadeExitSpec) +
+                    slideOutVertically(
+                        animationSpec = exitSpec,
+                        targetOffsetY = { height ->
+                            if (movingForward) -height / 4 else height / 4
+                        },
+                    ))
+        },
+        label = "zunoLyricsRollingPreview",
         modifier = modifier
             .fillMaxWidth()
             .height(112.dp)
             .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        drawIntoCanvas { composeCanvas ->
-            val canvas = composeCanvas.nativeCanvas
-            val scaleX = size.width / 390f
-            val scaleY = size.height / 112f
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { displayedIndex ->
+        val previous = entries.getOrNull(displayedIndex - 1)?.text.orEmpty().ifBlank { "• • •" }
+        val current = entries.getOrNull(displayedIndex)?.text.orEmpty().ifBlank { emptyLabel }
+        val next = entries.getOrNull(displayedIndex + 1)?.text.orEmpty().ifBlank { " " }
 
-            fun drawLine(
-                text: String,
-                color: Color,
-                textSize: Float,
-                weight: Int,
-                startX: Float,
-                startY: Float,
-                controlX: Float,
-                controlY: Float,
-                endX: Float,
-                endY: Float,
-                tracking: Float,
-            ) {
-                if (text.isBlank()) return
-                val path = AndroidPath().apply {
-                    moveTo(startX * scaleX, startY * scaleY)
-                    quadTo(controlX * scaleX, controlY * scaleY, endX * scaleX, endY * scaleY)
-                }
-                val pathLength = PathMeasure(path, false).length
-                val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                    this.color = color.toArgb()
-                    this.textSize = textSize
-                    typeface =
-                        if (weight >= 700) {
-                            Typeface.create("sans-serif", Typeface.BOLD)
-                        } else {
-                            Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        }
-                    textAlign = AndroidPaint.Align.CENTER
-                    textScaleX = tracking
-                    val measured = measureText(text)
-                    if (measured > pathLength * 0.94f && measured > 0f) {
-                        textScaleX *= (pathLength * 0.94f / measured)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawIntoCanvas { composeCanvas ->
+                val canvas = composeCanvas.nativeCanvas
+                val scaleX = size.width / 390f
+                val scaleY = size.height / 112f
+
+                fun drawLine(
+                    text: String,
+                    color: Color,
+                    textSize: Float,
+                    weight: Int,
+                    startX: Float,
+                    startY: Float,
+                    controlX: Float,
+                    controlY: Float,
+                    endX: Float,
+                    endY: Float,
+                    tracking: Float,
+                ) {
+                    if (text.isBlank()) return
+                    val path = AndroidPath().apply {
+                        moveTo(startX * scaleX, startY * scaleY)
+                        quadTo(controlX * scaleX, controlY * scaleY, endX * scaleX, endY * scaleY)
                     }
+                    val pathLength = PathMeasure(path, false).length
+                    val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        this.color = color.toArgb()
+                        this.textSize = textSize
+                        typeface =
+                            if (weight >= 700) {
+                                Typeface.create("sans-serif", Typeface.BOLD)
+                            } else {
+                                Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            }
+                        textAlign = AndroidPaint.Align.CENTER
+                        textScaleX = tracking
+                        val measured = measureText(text)
+                        if (measured > pathLength * 0.94f && measured > 0f) {
+                            textScaleX *= (pathLength * 0.94f / measured)
+                        }
+                        if (weight >= 700) {
+                            setShadowLayer(
+                                textSize * 0.24f,
+                                0f,
+                                0f,
+                                color.copy(alpha = 0.34f).toArgb(),
+                            )
+                        }
+                    }
+                    canvas.drawTextOnPath(text, path, pathLength / 2f, 0f, paint)
                 }
-                canvas.drawTextOnPath(text, path, pathLength / 2f, 0f, paint)
-            }
 
-            drawLine(
-                previous,
-                mutedColor.copy(alpha = 0.48f),
-                previousSize,
-                500,
-                32f, 35f, 192f, 70f, 362f, 8f,
-                1.035f,
-            )
-            drawLine(
-                current,
-                primaryColor,
-                currentSize,
-                700,
-                18f, 68f, 190f, 106f, 370f, 33f,
-                1.045f,
-            )
-            drawLine(
-                next,
-                mutedColor.copy(alpha = 0.50f),
-                previousSize,
-                500,
-                38f, 96f, 198f, 128f, 366f, 62f,
-                1.035f,
-            )
+                drawLine(
+                    previous,
+                    mutedColor.copy(alpha = 0.42f),
+                    previousSize,
+                    500,
+                    32f, 35f, 192f, 70f, 362f, 8f,
+                    1.035f,
+                )
+                drawLine(
+                    current,
+                    primaryColor,
+                    currentSize,
+                    700,
+                    18f, 68f, 190f, 106f, 370f, 33f,
+                    1.045f,
+                )
+                drawLine(
+                    next,
+                    mutedColor.copy(alpha = 0.44f),
+                    previousSize,
+                    500,
+                    38f, 96f, 198f, 128f, 366f, 62f,
+                    1.035f,
+                )
+            }
         }
     }
 }
