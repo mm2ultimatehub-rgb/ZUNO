@@ -27,15 +27,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -50,7 +47,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalDensity
 import moe.rukamori.archivetune.lyrics.LyricsEntry
 import kotlin.math.PI
 import kotlin.math.cos
@@ -164,10 +160,12 @@ internal fun ZunoLyricsPreview(
                 val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                     this.color = color.toArgb()
                     this.textSize = textSize
-                    typeface = Typeface.create(
-                        "sans-serif",
-                        if (weight >= 700) Typeface.BOLD else Typeface.MEDIUM,
-                    )
+                    typeface =
+                        if (weight >= 700) {
+                            Typeface.create("sans-serif", Typeface.BOLD)
+                        } else {
+                            Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        }
                     textAlign = AndroidPaint.Align.CENTER
                     textScaleX = tracking
                     val measured = measureText(text)
