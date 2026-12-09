@@ -453,8 +453,9 @@ fun V11PlayerContent(
                         .widthIn(max = 560.dp)
                         .fillMaxSize(),
             ) {
-                val artSize = minOf(maxWidth * 0.84f, maxHeight * 0.42f, 355.dp)
-                val coverOffsetX = -(maxWidth * 0.13f)
+                // Slightly larger artwork, centred more naturally without crowding the header.
+                val artSize = minOf(maxWidth * 0.92f, maxHeight * 0.46f, 382.dp)
+                val coverOffsetX = -(maxWidth * 0.08f)
                 val coverOffsetY = -(maxHeight * 0.055f)
                 Box(
                     modifier = Modifier.fillMaxSize().zIndex(0f),
@@ -614,10 +615,10 @@ private fun V11ArtworkStage(
         } else {
             coverShapeProgress.snapTo(0f)
             while (true) {
-                coverShapeProgress.animateTo(1f, tween(durationMillis = 1_350))
-                coverShapeProgress.animateTo(2f, tween(durationMillis = 1_350))
-                coverShapeProgress.animateTo(3f, tween(durationMillis = 1_350))
-                coverShapeProgress.animateTo(4f, tween(durationMillis = 1_350))
+                coverShapeProgress.animateTo(1f, tween(durationMillis = 2_200))
+                coverShapeProgress.animateTo(2f, tween(durationMillis = 2_200))
+                coverShapeProgress.animateTo(3f, tween(durationMillis = 2_200))
+                coverShapeProgress.animateTo(4f, tween(durationMillis = 2_200))
                 coverShapeProgress.snapTo(0f)
             }
         }

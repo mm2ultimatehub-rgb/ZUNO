@@ -102,10 +102,13 @@ internal data class MorphingCoverShape(
 
     private fun shapeRadius(shape: Int, angle: Float): Float {
         val normalized = when (shape) {
-            0 -> 1f + 0.14f * cos(8f * angle)
+            // A very soft sun edge instead of deep flower-like scallops.
+            0 -> 1f + 0.035f * cos(8f * angle)
             1 -> 1f
-            2 -> polygonRadius(4, angle, PI.toFloat() / 4f)
-            else -> 0.88f + 0.12f * cos(5f * angle)
+            // Soften the square corners so the cover never looks jagged.
+            2 -> 1f + (polygonRadius(4, angle, PI.toFloat() / 4f) - 1f) * 0.58f
+            // Keep a hint of the star silhouette without sharp-looking points.
+            else -> 0.94f + 0.06f * cos(5f * angle)
         }
         return normalized * 0.94f
     }
@@ -235,24 +238,24 @@ internal fun ZunoLyricsPreview(
                     mutedColor.copy(alpha = 0.42f),
                     previousSize,
                     500,
-                    32f, 35f, 192f, 70f, 362f, 8f,
-                    1.035f,
+                    24f, 34f, 195f, 20f, 366f, 34f,
+                    1.02f,
                 )
                 drawLine(
                     current,
                     primaryColor,
                     currentSize,
                     700,
-                    18f, 68f, 190f, 106f, 370f, 33f,
-                    1.045f,
+                    16f, 66f, 195f, 51f, 374f, 66f,
+                    1.025f,
                 )
                 drawLine(
                     next,
                     mutedColor.copy(alpha = 0.44f),
                     previousSize,
                     500,
-                    38f, 96f, 198f, 128f, 366f, 62f,
-                    1.035f,
+                    24f, 98f, 195f, 84f, 366f, 98f,
+                    1.02f,
                 )
             }
         }
@@ -301,7 +304,7 @@ internal fun ZunoWaveSeekBar(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(82.dp)
+            .height(64.dp)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
@@ -336,49 +339,23 @@ internal fun ZunoWaveSeekBar(
         val width = size.width
         val height = size.height
         val edgePadding = edgePaddingFor(width)
-        val referenceScaleX = width / 390f
-        val referenceScaleY = height / 86f
-        val amplitude = if (isPlaying) 3.4f else 2f
+        val amplitude = if (isPlaying) 3.2.dp.toPx() else 1.25.dp.toPx()
         val phase = if (isPlaying) wavePhase.value else 0f
-
-        fun basePoint(u: Float): Offset {
-            val t = u.coerceIn(0f, 1f)
-            val point =
-                if (t <= 0.815f) {
-                    val local = t / 0.815f
-                    Offset(
-                        x = 24f + local * 286f,
-                        y = 63f - local * 21f - sin(local * PI.toFloat()) * 2f,
-                    )
-                } else {
-                    val local = (t - 0.815f) / 0.185f
-                    val inverse = 1f - local
-                    Offset(
-                        x = inverse * inverse * 310f + 2f * inverse * local * 342f + local * local * 366f,
-                        y = inverse * inverse * 42f + 2f * inverse * local * 39f + local * local * 14f,
-                    )
-                }
-            return Offset(point.x * referenceScaleX, point.y * referenceScaleY)
-        }
 
         fun wavePoint(u: Float): Offset {
             val t = u.coerceIn(0f, 1f)
-            val base = basePoint(t)
-            val before = basePoint((t - 0.002f).coerceAtLeast(0f))
-            val after = basePoint((t + 0.002f).coerceAtMost(1f))
-            val dx = after.x - before.x
-            val dy = after.y - before.y
-            val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
-            val normalX = -dy / length
-            val normalY = dx / length
-            val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.42f)
-            val displacement = sin(t * 85f - phase) * amplitude * envelope * referenceScaleY
-            return Offset(base.x + normalX * displacement, base.y + normalY * displacement)
+            val x = edgePadding + (width - edgePadding * 2f) * t
+            // Keep the seek line level; only a gentle, low-frequency ripple moves with the music.
+            val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.82f)
+            val primaryWave = sin(t * PI.toFloat() * 10f - phase)
+            val secondaryWave = sin(t * PI.toFloat() * 5f + phase * 0.42f) * 0.20f
+            val y = height * 0.52f + (primaryWave + secondaryWave) * amplitude * envelope
+            return Offset(x, y)
         }
 
         fun buildPath(endFraction: Float): Path {
             val end = endFraction.coerceIn(0f, 1f)
-            val count = (100 * end).toInt().coerceAtLeast(1)
+            val count = (144 * end).toInt().coerceAtLeast(1)
             return Path().apply {
                 for (index in 0..count) {
                     val point = wavePoint(end * index.toFloat() / count)

@@ -172,10 +172,10 @@ internal fun ZunoPulseVisualizer(
 
         fun shapeRadius(shape: Int, angle: Float): Float {
             val raw = when (shape) {
-                0 -> 1f + 0.14f * cos(8f * angle)
+                0 -> 1f + 0.035f * cos(8f * angle)
                 1 -> 1f
-                2 -> polygonRadius(4, angle, PI.toFloat() / 4f)
-                else -> 0.88f + 0.12f * cos(5f * angle)
+                2 -> 1f + (polygonRadius(4, angle, PI.toFloat() / 4f) - 1f) * 0.58f
+                else -> 0.94f + 0.06f * cos(5f * angle)
             }
             return raw * 0.94f
         }
@@ -197,7 +197,7 @@ internal fun ZunoPulseVisualizer(
                 val level = (captured ?: fallback).coerceIn(0f, 1f)
                 val audioMotion =
                     if (isPlaying && outer) {
-                        (level * 0.022f + sin(angle * 7f + phase * 1.7f) * 0.004f)
+                        (level * 0.008f + sin(angle * 7f + phase * 1.7f) * 0.0015f)
                     } else {
                         0f
                     }
@@ -218,8 +218,8 @@ internal fun ZunoPulseVisualizer(
 
         drawPath(
             path = outerContour,
-            color = color.copy(alpha = if (isPlaying) 0.17f else 0.09f),
-            style = Stroke(width = stroke * 5.2f, cap = StrokeCap.Round),
+            color = color.copy(alpha = if (isPlaying) 0.12f else 0.06f),
+            style = Stroke(width = stroke * 3.2f, cap = StrokeCap.Round),
         )
         drawPath(
             path = outerContour,
