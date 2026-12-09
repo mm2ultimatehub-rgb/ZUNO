@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 173
-        versionName = "16.0.31" // ZUNO animated curved lyrics preview
+        versionCode = 174
+        versionName = "16.0.32" // ZUNO animated curved lyrics preview fix
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

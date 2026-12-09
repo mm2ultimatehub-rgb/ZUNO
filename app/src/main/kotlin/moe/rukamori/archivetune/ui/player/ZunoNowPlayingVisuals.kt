@@ -138,8 +138,18 @@ internal fun ZunoLyricsPreview(
         targetState = activeIndex,
         transitionSpec = {
             val movingForward = targetState >= initialState
-            val enterSpec = if (animationsDisabled) snap<Int>() else tween<Int>(420)
-            val exitSpec = if (animationsDisabled) snap<Int>() else tween<Int>(340)
+            val enterSpec =
+                if (animationsDisabled) {
+                    snap<androidx.compose.ui.unit.IntOffset>()
+                } else {
+                    tween<androidx.compose.ui.unit.IntOffset>(420)
+                }
+            val exitSpec =
+                if (animationsDisabled) {
+                    snap<androidx.compose.ui.unit.IntOffset>()
+                } else {
+                    tween<androidx.compose.ui.unit.IntOffset>(340)
+                }
             val fadeEnterSpec = if (animationsDisabled) snap<Float>() else tween<Float>(420)
             val fadeExitSpec = if (animationsDisabled) snap<Float>() else tween<Float>(280)
             (fadeIn(animationSpec = fadeEnterSpec) +
