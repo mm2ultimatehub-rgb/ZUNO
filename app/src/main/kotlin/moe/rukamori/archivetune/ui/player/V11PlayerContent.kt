@@ -976,11 +976,11 @@ private fun V11TransportGroup(
                     containerColor = playSurface,
                     contentColor = playContent,
                     height = height,
-                    restingRound = !isPlaying,
+                    restingRound = true,
                     interactionSource = interaction,
                     modifier =
                         Modifier
-                            .weight(1.7f)
+                            .weight(2.8f)
                             .animateWidth(interaction)
                             .semantics { stateDescription = playStateLabel },
                 ) {

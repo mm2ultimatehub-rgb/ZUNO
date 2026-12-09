@@ -17,7 +17,6 @@ import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.PathMeasure
 import android.graphics.Typeface
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -218,8 +217,6 @@ internal fun ZunoWaveSeekBar(
     inactiveColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val edgePadding = with(density) { (24f / 390f * 100f).dp.toPx() }
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val latestEnabled by rememberUpdatedState(enabled)
@@ -241,21 +238,25 @@ internal fun ZunoWaveSeekBar(
         }
     }
 
-    fun fractionAt(x: Float, width: Float): Float =
-        ((x - edgePadding) / (width - edgePadding * 2f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    fun edgePaddingFor(width: Float): Float = width * (24f / 390f)
+
+    fun fractionAt(x: Float, width: Float): Float {
+        val edgePadding = edgePaddingFor(width)
+        return ((x - edgePadding) / (width - edgePadding * 2f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    }
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(82.dp)
-            .pointerInput(enabled, edgePadding) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
                     latestOnValueChange(fractionAt(offset.x, size.width.toFloat()))
                     latestOnValueChangeFinished()
                 }
             }
-            .pointerInput(enabled, edgePadding) {
+            .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectDragGestures(
                     onDragStart = { offset ->
@@ -281,6 +282,7 @@ internal fun ZunoWaveSeekBar(
     ) {
         val width = size.width
         val height = size.height
+        val edgePadding = edgePaddingFor(width)
         val referenceScaleX = width / 390f
         val referenceScaleY = height / 86f
         val amplitude = if (isPlaying) 3.4f else 2f
@@ -342,8 +344,8 @@ internal fun ZunoWaveSeekBar(
                 path = buildPath(safeValue),
                 brush = Brush.linearGradient(
                     colors = listOf(activeColor.copy(alpha = 0.86f), Color.White),
-                    start = Offset(edgePadding, height * 0.78f),
-                    end = Offset(width - edgePadding, height * 0.18f),
+                    start = Offset(edgePadding, height * (63f / 86f)),
+                    end = Offset(width - edgePadding, height * (14f / 86f)),
                 ),
                 style = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round),
             )
