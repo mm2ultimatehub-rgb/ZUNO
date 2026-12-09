@@ -27,6 +27,9 @@ import android.graphics.Typeface
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -232,11 +235,21 @@ internal fun ZunoLyricsPreview(
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) { displayedIndex ->
-        val previous = entries.getOrNull(displayedIndex - 1)?.text.orEmpty().ifBlank { "• • •" }
-        val current = entries.getOrNull(displayedIndex)?.text.orEmpty().ifBlank { emptyLabel }
-        val next = entries.getOrNull(displayedIndex + 1)?.text.orEmpty().ifBlank { " " }
+        if (entries.isEmpty()) {
+            Text(
+                text = emptyLabel,
+                modifier = Modifier.fillMaxSize(),
+                color = mutedColor.copy(alpha = 0.62f),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+        } else {
+            val previous = entries.getOrNull(displayedIndex - 1)?.text.orEmpty().ifBlank { "• • •" }
+            val current = entries.getOrNull(displayedIndex)?.text.orEmpty()
+            val next = entries.getOrNull(displayedIndex + 1)?.text.orEmpty()
 
-        Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
             drawIntoCanvas { composeCanvas ->
                 val canvas = composeCanvas.nativeCanvas
                 val scaleX = size.width / 390f
@@ -254,6 +267,7 @@ internal fun ZunoLyricsPreview(
                     endX: Float,
                     endY: Float,
                     tracking: Float,
+                    centerOffset: Float,
                 ) {
                     if (text.isBlank()) return
                     val path = AndroidPath().apply {
@@ -270,7 +284,9 @@ internal fun ZunoLyricsPreview(
                             } else {
                                 Typeface.create("sans-serif-medium", Typeface.NORMAL)
                             }
-                        textAlign = AndroidPaint.Align.CENTER
+                        // drawTextOnPath treats hOffset as the text start; explicitly
+                        // calculate it so every line is centred on its SVG textPath anchor.
+                        textAlign = AndroidPaint.Align.LEFT
                         textScaleX = tracking
                         val measured = measureText(text)
                         if (measured > pathLength * 0.94f && measured > 0f) {
@@ -285,16 +301,22 @@ internal fun ZunoLyricsPreview(
                             )
                         }
                     }
-                    canvas.drawTextOnPath(text, path, pathLength / 2f, 0f, paint)
+                    val textWidth = paint.measureText(text)
+                    val anchor = pathLength * centerOffset
+                    val startOffset =
+                        (anchor - textWidth / 2f)
+                            .coerceIn(0f, (pathLength - textWidth).coerceAtLeast(0f))
+                    canvas.drawTextOnPath(text, path, startOffset, 0f, paint)
                 }
 
                 drawLine(
                     previous,
-                    mutedColor.copy(alpha = 0.42f),
+                    mutedColor.copy(alpha = 0.48f),
                     previousSize,
                     500,
                     32f, 35f, 192f, 70f, 362f, 8f,
                     1.035f,
+                    0.53f,
                 )
                 drawLine(
                     current,
@@ -303,16 +325,19 @@ internal fun ZunoLyricsPreview(
                     700,
                     18f, 68f, 190f, 106f, 370f, 33f,
                     1.045f,
+                    0.54f,
                 )
                 drawLine(
                     next,
-                    mutedColor.copy(alpha = 0.44f),
+                    mutedColor.copy(alpha = 0.50f),
                     previousSize,
                     500,
                     38f, 96f, 198f, 128f, 366f, 62f,
                     1.035f,
+                    0.55f,
                 )
             }
+        }
         }
     }
 }
@@ -340,7 +365,7 @@ internal fun ZunoWaveSeekBar(
             while (true) {
                 wavePhase.animateTo(
                     targetValue = 2f * PI.toFloat(),
-                    animationSpec = tween(durationMillis = 2_600, easing = LinearEasing),
+                    animationSpec = tween(durationMillis = 2_244, easing = LinearEasing),
                 )
                 wavePhase.snapTo(0f)
             }
@@ -436,7 +461,7 @@ internal fun ZunoWaveSeekBar(
 
         fun buildPath(endFraction: Float): Path {
             val end = endFraction.coerceIn(0f, 1f)
-            val count = (144 * end).toInt().coerceAtLeast(1)
+            val count = (110 * end).toInt().coerceAtLeast(1)
             return Path().apply {
                 for (index in 0..count) {
                     val point = wavePoint(end * index.toFloat() / count)
@@ -447,14 +472,14 @@ internal fun ZunoWaveSeekBar(
 
         drawPath(
             path = buildPath(1f),
-            color = inactiveColor.copy(alpha = 0.22f),
+            color = Color.White.copy(alpha = 0.18f),
             style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round),
         )
         if (safeValue > 0f) {
             drawPath(
                 path = buildPath(safeValue),
                 brush = Brush.linearGradient(
-                    colors = listOf(activeColor.copy(alpha = 0.86f), Color.White),
+                    colors = listOf(activeColor, Color(0xFFE6EAEE), Color.White),
                     start = Offset(0f, height),
                     end = Offset(width, 0f),
                 ),
@@ -464,19 +489,19 @@ internal fun ZunoWaveSeekBar(
 
         val thumb = wavePoint(safeValue)
         drawCircle(
-            color = activeColor.copy(alpha = 0.17f),
-            radius = 12.dp.toPx(),
+            color = Color.White.copy(alpha = 0.18f),
+            radius = 11.dp.toPx(),
             center = thumb,
         )
         drawCircle(
-            color = Color.White.copy(alpha = 0.42f),
-            radius = 9.5.dp.toPx(),
+            color = Color.White.copy(alpha = 0.38f),
+            radius = 11.dp.toPx(),
             center = thumb,
             style = Stroke(width = 1.dp.toPx()),
         )
         drawCircle(
             color = Color.White,
-            radius = 5.5.dp.toPx(),
+            radius = 6.dp.toPx(),
             center = thumb,
         )
     }

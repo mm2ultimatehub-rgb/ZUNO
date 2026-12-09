@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 176
-        versionName = "16.0.34" // ZUNO Now Playing HTML reference implementation
+        versionCode = 177
+        versionName = "16.0.35" // ZUNO Now Playing lyrics and wave alignment fix
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

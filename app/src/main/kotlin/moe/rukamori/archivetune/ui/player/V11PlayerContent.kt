@@ -93,6 +93,8 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import dagger.hilt.android.EntryPointAccessors
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -114,7 +116,9 @@ import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import moe.rukamori.archivetune.LocalAnimationsDisabled
@@ -125,6 +129,7 @@ import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.db.entities.LyricsEntity
+import moe.rukamori.archivetune.db.entities.needsRemoteFetch
 import moe.rukamori.archivetune.lyrics.LyricsEntry
 import moe.rukamori.archivetune.lyrics.LyricsUtils
 import moe.rukamori.archivetune.playback.PlayerConnection
@@ -136,6 +141,7 @@ import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -251,6 +257,54 @@ fun V11PlayerContent(
     val titleActions = rememberPlayerTitleActions(mediaMetadata, navController, state)
     val queue by playerConnection.queue.collectAsState()
     val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
+    val context = LocalContext.current
+    val lyricsHelper =
+        remember(context) {
+            EntryPointAccessors
+                .fromApplication(
+                    context.applicationContext,
+                    moe.rukamori.archivetune.di.LyricsHelperEntryPoint::class.java,
+                ).lyricsHelper()
+        }
+    var lyricsLoading by remember(mediaMetadata.id) { mutableStateOf(false) }
+
+    LaunchedEffect(mediaMetadata.id, currentLyrics?.lyrics) {
+        if (mediaMetadata.isPodcast || !currentLyrics.needsRemoteFetch()) return@LaunchedEffect
+        lyricsLoading = true
+        try {
+            val existingLyrics =
+                withContext(Dispatchers.IO) {
+                    playerConnection.database.lyrics(mediaMetadata.id).first()
+                }
+            if (!existingLyrics.needsRemoteFetch()) return@LaunchedEffect
+
+            val fetched =
+                withContext(Dispatchers.IO) {
+                    lyricsHelper.getLyrics(mediaMetadata)
+                }
+            if (!fetched.isConclusive) return@LaunchedEffect
+
+            withContext(Dispatchers.IO) {
+                playerConnection.database.query {
+                    saveFetchedLyrics(
+                        id = mediaMetadata.id,
+                        lyrics = fetched.lyrics,
+                        provider = fetched.providerName,
+                        providerUrl = fetched.providerUrl,
+                        providerAuthor = fetched.author,
+                        providerAuthorUrl = fetched.authorUrl,
+                    )
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // Lyrics preview remains in its neutral empty state; playback is unaffected.
+        } finally {
+            lyricsLoading = false
+        }
+    }
+
     val rawLyrics = currentLyrics?.lyrics.orEmpty()
     val lyricsAreTimed = remember(rawLyrics) {
         rawLyrics.isNotBlank() &&
@@ -285,11 +339,11 @@ fun V11PlayerContent(
         } else if (lyricsAreTimed) {
             lyricsPreviewEntries.indexOfLast { it.time <= position }.coerceAtLeast(0)
         } else {
-            minOf(1, lyricsPreviewEntries.lastIndex)
+            0
         }
     }
     val lyricsEmptyLabel =
-        stringResource(if (currentLyrics == null) R.string.lyrics else R.string.lyrics_not_found)
+        stringResource(if (lyricsLoading || currentLyrics == null) R.string.lyrics else R.string.lyrics_not_found)
     val trackKey = V11TrackKey(mediaMetadata.id, queue.currentIndex)
     val frame = V11Frame(trackKey, mediaMetadata, thumbnailSwapState.displayUrl)
     val swipeState = remember { V11SwipeState() }
@@ -454,7 +508,8 @@ fun V11PlayerContent(
                         .fillMaxSize(),
             ) {
                 // Match the supplied HTML cover-stage geometry.
-                val artSize = minOf(maxWidth * 0.84f, 355.dp)
+                // Larger album stage, still spilling naturally from the upper-left.
+                val artSize = minOf(maxWidth, 420.dp)
                 val coverOffsetX = -(maxWidth * 0.13f)
                 val coverOffsetY = -(maxHeight * 0.055f)
                 Box(
@@ -882,8 +937,8 @@ private fun V11SeekSection(
             onValueChangeFinished = onSliderValueChangeFinished,
             enabled = knownDuration,
             isPlaying = isPlaying,
-            activeColor = palette.accent,
-            inactiveColor = palette.onField,
+            activeColor = Color(0xFFCBD5E1),
+            inactiveColor = Color.White,
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
