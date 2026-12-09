@@ -13,15 +13,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Path as AndroidPath
+import android.graphics.PathMeasure
+import android.graphics.Typeface
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,9 +47,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -130,65 +128,82 @@ internal fun ZunoLyricsPreview(
     val previous = entries.getOrNull(activeIndex - 1)?.text.orEmpty().ifBlank { "• • •" }
     val current = entries.getOrNull(activeIndex)?.text.orEmpty().ifBlank { emptyLabel }
     val next = entries.getOrNull(activeIndex + 1)?.text.orEmpty().ifBlank { " " }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val previousSize = with(density) { 10.5.sp.toPx() }
+    val currentSize = with(density) { 14.5.sp.toPx() }
 
-    Column(
+    Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .height(112.dp)
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
-        Text(
-            text = previous,
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .offset(x = 8.dp)
-                .graphicsLayer { rotationZ = 1.8f }
-                .padding(horizontal = 10.dp),
-            color = mutedColor.copy(alpha = 0.62f),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 10.5.sp,
-                letterSpacing = 1.1.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = current,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 2.dp),
-            color = primaryColor,
-            style = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 14.5.sp,
-                letterSpacing = 0.9.sp,
-                fontWeight = FontWeight.Bold,
-            ),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = next,
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .offset(x = (-8).dp)
-                .graphicsLayer { rotationZ = -1.8f }
-                .padding(horizontal = 10.dp),
-            color = mutedColor.copy(alpha = 0.55f),
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontSize = 10.5.sp,
-                letterSpacing = 1.1.sp,
-                fontWeight = FontWeight.Medium,
-            ),
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        drawIntoCanvas { composeCanvas ->
+            val canvas = composeCanvas.nativeCanvas
+            val scaleX = size.width / 390f
+            val scaleY = size.height / 112f
+
+            fun drawLine(
+                text: String,
+                color: Color,
+                textSize: Float,
+                weight: Int,
+                startX: Float,
+                startY: Float,
+                controlX: Float,
+                controlY: Float,
+                endX: Float,
+                endY: Float,
+                tracking: Float,
+            ) {
+                if (text.isBlank()) return
+                val path = AndroidPath().apply {
+                    moveTo(startX * scaleX, startY * scaleY)
+                    quadTo(controlX * scaleX, controlY * scaleY, endX * scaleX, endY * scaleY)
+                }
+                val pathLength = PathMeasure(path, false).length
+                val paint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                    this.color = color.toArgb()
+                    this.textSize = textSize
+                    typeface = Typeface.create(
+                        "sans-serif",
+                        if (weight >= 700) Typeface.BOLD else Typeface.MEDIUM,
+                    )
+                    textAlign = AndroidPaint.Align.CENTER
+                    textScaleX = tracking
+                    val measured = measureText(text)
+                    if (measured > pathLength * 0.94f && measured > 0f) {
+                        textScaleX *= (pathLength * 0.94f / measured)
+                    }
+                }
+                canvas.drawTextOnPath(text, path, pathLength / 2f, 0f, paint)
+            }
+
+            drawLine(
+                previous,
+                mutedColor.copy(alpha = 0.48f),
+                previousSize,
+                500,
+                32f, 35f, 192f, 70f, 362f, 8f,
+                1.035f,
+            )
+            drawLine(
+                current,
+                primaryColor,
+                currentSize,
+                700,
+                18f, 68f, 190f, 106f, 370f, 33f,
+                1.045f,
+            )
+            drawLine(
+                next,
+                mutedColor.copy(alpha = 0.50f),
+                previousSize,
+                500,
+                38f, 96f, 198f, 128f, 366f, 62f,
+                1.035f,
+            )
+        }
     }
 }
 
@@ -204,7 +219,7 @@ internal fun ZunoWaveSeekBar(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val edgePadding = with(density) { 14.dp.toPx() }
+    val edgePadding = with(density) { (24f / 390f * 100f).dp.toPx() }
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val latestEnabled by rememberUpdatedState(enabled)
@@ -232,7 +247,7 @@ internal fun ZunoWaveSeekBar(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(58.dp)
+            .height(82.dp)
             .pointerInput(enabled, edgePadding) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
@@ -266,25 +281,29 @@ internal fun ZunoWaveSeekBar(
     ) {
         val width = size.width
         val height = size.height
-        val amplitude = if (isPlaying) 2.7.dp.toPx() else 0.8.dp.toPx()
+        val referenceScaleX = width / 390f
+        val referenceScaleY = height / 86f
+        val amplitude = if (isPlaying) 3.4f else 2f
         val phase = if (isPlaying) wavePhase.value else 0f
 
         fun basePoint(u: Float): Offset {
             val t = u.coerceIn(0f, 1f)
-            val start = Offset(edgePadding, height * 0.78f)
-            val control1 = Offset(width * 0.42f, height * 0.68f)
-            val control2 = Offset(width * 0.74f, height * 0.37f)
-            val end = Offset(width - edgePadding, height * 0.18f)
-            val inverse = 1f - t
-            val x = inverse * inverse * inverse * start.x +
-                3f * inverse * inverse * t * control1.x +
-                3f * inverse * t * t * control2.x +
-                t * t * t * end.x
-            val y = inverse * inverse * inverse * start.y +
-                3f * inverse * inverse * t * control1.y +
-                3f * inverse * t * t * control2.y +
-                t * t * t * end.y
-            return Offset(x, y)
+            val point =
+                if (t <= 0.815f) {
+                    val local = t / 0.815f
+                    Offset(
+                        x = 24f + local * 286f,
+                        y = 63f - local * 21f - sin(local * PI.toFloat()) * 2f,
+                    )
+                } else {
+                    val local = (t - 0.815f) / 0.185f
+                    val inverse = 1f - local
+                    Offset(
+                        x = inverse * inverse * 310f + 2f * inverse * local * 342f + local * local * 366f,
+                        y = inverse * inverse * 42f + 2f * inverse * local * 39f + local * local * 14f,
+                    )
+                }
+            return Offset(point.x * referenceScaleX, point.y * referenceScaleY)
         }
 
         fun wavePoint(u: Float): Offset {
@@ -298,7 +317,7 @@ internal fun ZunoWaveSeekBar(
             val normalX = -dy / length
             val normalY = dx / length
             val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.42f)
-            val displacement = sin(t * 78f - phase) * amplitude * envelope
+            val displacement = sin(t * 85f - phase) * amplitude * envelope * referenceScaleY
             return Offset(base.x + normalX * displacement, base.y + normalY * displacement)
         }
 

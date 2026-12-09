@@ -25,6 +25,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
@@ -56,9 +57,6 @@ import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -87,6 +85,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -353,7 +352,7 @@ fun V11PlayerContent(
             frame = frame,
             swipeState = swipeState,
             palette = palette,
-            titleStyleLevel = if (wide) 2 else if (compact) 0 else 1,
+            titleStyleLevel = if (wide) 1 else 0,
             onTitleClick = titleActions.onTitleClick,
             onTitleLongClick = titleActions.onCopyTitle,
             onArtistClick = titleActions.onArtistClick,
@@ -367,7 +366,7 @@ fun V11PlayerContent(
             canSkipPrevious = canSkipPrevious,
             canSkipNext = canSkipNext,
             palette = palette,
-            height = if (wide) 88.dp else if (compact) 64.dp else 76.dp,
+            height = if (wide) 76.dp else if (compact) 58.dp else 62.dp,
             onPrevious = onPrevious,
             onPlayPause = onPlayPause,
             onNext = onNext,
@@ -443,36 +442,40 @@ fun V11PlayerContent(
         } else {
             val wide = maxWidth >= 600.dp
             val compact = maxHeight < 700.dp
-            Column(
+            BoxWithConstraints(
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
                         .widthIn(max = 560.dp)
                         .fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                header()
-                BoxWithConstraints(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    contentAlignment = Alignment.TopStart,
+                val artSize = minOf(maxWidth * 0.84f, maxHeight * 0.42f, 355.dp)
+                Box(
+                    modifier = Modifier.fillMaxSize().zIndex(0f),
                 ) {
-                    val cap = if (wide) 480.dp else 400.dp
-                    val artSize = minOf(maxWidth - 64.dp, maxHeight * 0.86f, cap)
                     Box(
-                        modifier = Modifier.offset(
-                            x = -(artSize * 0.12f),
-                            y = -(artSize * 0.045f),
-                        ),
+                        modifier = Modifier
+                            .offset(
+                                x = -(maxWidth * 0.13f),
+                                y = -(maxHeight * 0.055f),
+                            ),
                     ) {
                         artwork(artSize)
                     }
                 }
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                    details(compact, wide)
+                Column(
+                    modifier = Modifier.fillMaxSize().zIndex(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    header()
+                    Spacer(Modifier.weight(1f))
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+                        details(compact, wide)
+                    }
+                    Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+                    toolbar(narrow)
+                    Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
                 }
-                Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
-                toolbar(narrow)
-                Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
             }
         }
     }
@@ -828,7 +831,7 @@ private fun V11Metadata(
                 onArtistClick = onArtistClick,
                 onLongClick = onArtistLongClick,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = palette.accent,
+                color = palette.onField.copy(alpha = 0.68f),
                 modifier = Modifier.fillMaxWidth().basicMarquee(),
             )
         }
@@ -917,7 +920,9 @@ private fun V11TransportGroup(
     val nextLabel = stringResource(R.string.next)
     val playPauseLabel = stringResource(if (isPlaying) R.string.player_pause else R.string.play)
     val playStateLabel = stringResource(if (isPlaying) R.string.player_state_playing else R.string.player_state_paused)
-    val tonal = palette.accent.copy(alpha = 0.18f)
+    val tonal = Color.White.copy(alpha = 0.075f)
+    val playSurface = Color(0xFFE6EAEE)
+    val playContent = Color(0xFF050505)
     val motion = MaterialTheme.motionScheme
 
     ButtonGroup(
@@ -968,8 +973,8 @@ private fun V11TransportGroup(
                 V11MorphButton(
                     onClick = onPlayPause,
                     enabled = true,
-                    containerColor = palette.accent,
-                    contentColor = palette.onAccent,
+                    containerColor = playSurface,
+                    contentColor = playContent,
                     height = height,
                     restingRound = !isPlaying,
                     interactionSource = interaction,
@@ -989,7 +994,7 @@ private fun V11TransportGroup(
                     ) { (buffering, playing, ended) ->
                         if (buffering) {
                             LoadingIndicator(
-                                color = palette.onAccent,
+                                color = playContent,
                                 modifier = Modifier.size(height * 0.56f),
                             )
                         } else {
@@ -1119,95 +1124,80 @@ private fun V11ActionToolbar(
             stringResource(R.string.sleep_timer)
         }
 
-    HorizontalFloatingToolbar(
-        expanded = true,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = palette.accent),
-    ) {
-        IconButton(onClick = onQueueClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(painterResource(R.drawable.queue_music), contentDescription = stringResource(R.string.queue))
-        }
-        IconButton(onClick = onLyricsClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(painterResource(R.drawable.lyrics), contentDescription = stringResource(R.string.lyrics))
-        }
-        IconButton(onClick = onFlowClick, enabled = flowEnabled, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.zuno_flow))
-        }
-        FilledTonalIconToggleButton(
-            checked = liked,
-            onCheckedChange = {
-                onLikeClick()
-                if (!animationsDisabled) {
-                    scope.launch {
-                        likeScale.snapTo(0.6f)
-                        likeScale.animateTo(1f, motion.fastSpatialSpec())
-                    }
-                }
-            },
-            shapes = IconButtonDefaults.toggleableShapes(),
-            colors =
-                IconButtonDefaults.filledTonalIconToggleButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = palette.onAccent,
-                    checkedContainerColor = palette.onAccent,
-                    checkedContentColor = palette.accent,
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 22.dp)
+            .height(54.dp),
+        shape = CircleShape,
+        color = Color(0xFF101214).copy(alpha = 0.92f),
+        contentColor = palette.onField,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.07f),
+                    Color.White.copy(alpha = 0.13f),
                 ),
+            ),
+        ),
+        shadowElevation = 8.dp,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Icon(
-                painter = painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
-                contentDescription = stringResource(if (liked) R.string.action_remove_like else R.string.action_like),
-                modifier =
-                    Modifier.graphicsLayer {
+            val iconColors =
+                IconButtonDefaults.iconButtonColors(
+                    contentColor = palette.onField.copy(alpha = 0.78f),
+                )
+            IconButton(onClick = onQueueClick, colors = iconColors) {
+                Icon(painterResource(R.drawable.queue_music), contentDescription = stringResource(R.string.queue))
+            }
+            IconButton(onClick = onLyricsClick, colors = iconColors) {
+                Icon(painterResource(R.drawable.lyrics), contentDescription = stringResource(R.string.lyrics))
+            }
+            IconButton(
+                onClick = onFlowClick,
+                enabled = flowEnabled,
+                colors = iconColors,
+            ) {
+                Icon(painterResource(R.drawable.radio), contentDescription = stringResource(R.string.zuno_flow))
+            }
+            IconButton(
+                onClick = {
+                    onLikeClick()
+                    if (!animationsDisabled) {
+                        scope.launch {
+                            likeScale.snapTo(0.6f)
+                            likeScale.animateTo(1f, motion.fastSpatialSpec())
+                        }
+                    }
+                },
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = if (liked) Color.White else palette.onField.copy(alpha = 0.78f),
+                ),
+            ) {
+                Icon(
+                    painter = painterResource(if (liked) R.drawable.favorite else R.drawable.favorite_border),
+                    contentDescription = stringResource(if (liked) R.string.action_remove_like else R.string.action_like),
+                    modifier = Modifier.graphicsLayer {
                         scaleX = likeScale.value
                         scaleY = likeScale.value
                     },
-            )
-        }
-        IconButton(onClick = onAddToPlaylistClick, shapes = IconButtonDefaults.shapes(), colors = iconColors) {
-            Icon(painterResource(R.drawable.library_add), contentDescription = stringResource(R.string.add_to_playlist))
-        }
-        if (sleepTimerEnabled && showSleepCountdown) {
-            Surface(
-                onClick = onSleepTimerClick,
-                shape = CircleShape,
-                color = palette.onAccent,
-                contentColor = palette.accent,
-                modifier =
-                    Modifier
-                        .heightIn(min = 48.dp)
-                        .padding(vertical = 4.dp)
-                        .animateContentSize(motion.fastSpatialSpec())
-                        .semantics { this.stateDescription = sleepDescription },
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.bedtime),
-                        contentDescription = stringResource(R.string.sleep_timer),
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = countdown,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                    )
-                }
+                )
             }
-        } else {
+            IconButton(onClick = onAddToPlaylistClick, colors = iconColors) {
+                Icon(painterResource(R.drawable.library_add), contentDescription = stringResource(R.string.add_to_playlist))
+            }
             IconButton(
                 onClick = onSleepTimerClick,
-                shapes = IconButtonDefaults.shapes(),
-                colors =
-                    if (sleepTimerEnabled) {
-                        IconButtonDefaults.iconButtonColors(containerColor = palette.onAccent, contentColor = palette.accent)
-                    } else {
-                        iconColors
-                    },
+                colors = IconButtonDefaults.iconButtonColors(
+                    contentColor = if (sleepTimerEnabled) Color.White else palette.onField.copy(alpha = 0.78f),
+                ),
+                modifier = Modifier.semantics { this.stateDescription = sleepDescription },
             ) {
                 Icon(painterResource(R.drawable.bedtime), contentDescription = sleepDescription)
             }
