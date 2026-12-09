@@ -450,14 +450,16 @@ fun V11PlayerContent(
                         .fillMaxSize(),
             ) {
                 val artSize = minOf(maxWidth * 0.84f, maxHeight * 0.42f, 355.dp)
+                val coverOffsetX = -(maxWidth * 0.13f)
+                val coverOffsetY = -(maxHeight * 0.055f)
                 Box(
                     modifier = Modifier.fillMaxSize().zIndex(0f),
                 ) {
                     Box(
                         modifier = Modifier
                             .offset(
-                                x = -(maxWidth * 0.13f),
-                                y = -(maxHeight * 0.055f),
+                                x = coverOffsetX,
+                                y = coverOffsetY,
                             ),
                     ) {
                         artwork(artSize)
