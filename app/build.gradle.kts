@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 175
-        versionName = "16.0.33" // ZUNO refined artwork, lyrics and seekbar
+        versionCode = 176
+        versionName = "16.0.34" // ZUNO Now Playing HTML reference implementation
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

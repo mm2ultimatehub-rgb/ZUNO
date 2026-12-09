@@ -62,63 +62,118 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+
+private const val OrganicCoverSamples = 180
+private val OrganicCoverTau = 2f * PI.toFloat()
 
 /**
- * Album-art mask sequence: sun -> circle -> square -> star.
- * The paused state is the square (progress = 2f).
+ * Seven animated silhouettes ported from the supplied ZUNO Now Playing.html.
+ * The same smooth, mean-normalized radial profiles are interpolated while the
+ * cover is playing; the mask remains attached to the album image and its rim.
  */
+private object OrganicCoverProfiles {
+    val profiles: List<FloatArray> by lazy {
+        listOf(
+            profile({ angle -> 1f + 0.1f * cos(10f * angle) }, 0f, 0.94f),
+            profile({ angle -> polygonRadius(5, angle, 0f) }, 5.5f, 0.94f),
+            profile(
+                { angle ->
+                    val a = 0.75f
+                    val b = 1f
+                    val power = 3.2f
+                    val c = abs(cos(angle)) / a
+                    val s = abs(sin(angle)) / b
+                    (c.pow(power) + s.pow(power)).pow(-1f / power)
+                },
+                0f,
+                0.90f,
+            ),
+            profile({ angle -> 1f + 0.14f * cos(8f * angle) }, 0f, 0.94f),
+            profile({ angle -> polygonRadius(6, angle, 0f) }, 4.5f, 0.94f),
+            profile({ angle -> polygonRadius(4, angle, PI.toFloat() / 4f) }, 5.5f, 0.94f),
+            profile({ angle -> polygonRadius(3, angle, 0f) }, 7f, 0.90f),
+        )
+    }
+
+    private fun profile(
+        shape: (Float) -> Float,
+        sigma: Float,
+        mean: Float,
+    ): FloatArray {
+        val raw = FloatArray(OrganicCoverSamples) { index ->
+            shape(index.toFloat() / OrganicCoverSamples * OrganicCoverTau)
+        }
+        val filtered =
+            if (sigma < 0.1f) {
+                raw
+            } else {
+                val radius = ceil(3f * sigma).toInt()
+                val weights = FloatArray(radius * 2 + 1) { index ->
+                    val distance = index - radius
+                    exp(-(distance * distance) / (2f * sigma * sigma))
+                }
+                val totalWeight = weights.sum()
+                FloatArray(OrganicCoverSamples) { index ->
+                    var total = 0f
+                    for (offset in -radius..radius) {
+                        val sampleIndex = (index + offset + OrganicCoverSamples) % OrganicCoverSamples
+                        total += raw[sampleIndex] * weights[offset + radius]
+                    }
+                    total / totalWeight
+                }
+            }
+        val average = filtered.average().toFloat()
+        val normalization = mean / average.coerceAtLeast(0.0001f)
+        return FloatArray(OrganicCoverSamples) { filtered[it] * normalization }
+    }
+
+    private fun polygonRadius(sides: Int, angle: Float, offset: Float): Float {
+        val segment = OrganicCoverTau / sides
+        val shifted = angle + PI.toFloat() / 2f + offset
+        val wrapped = ((shifted % segment) + segment) % segment
+        val phi = wrapped - segment / 2f
+        return cos(PI.toFloat() / sides) / cos(phi).coerceAtLeast(0.001f)
+    }
+}
+
 internal data class MorphingCoverShape(
     private val progress: Float,
+    private val rotation: Float = 0f,
 ) : Shape {
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
         density: Density,
     ): Outline {
-        val safeProgress = if (progress >= 4f) 0f else progress.coerceAtLeast(0f)
-        val current = floor(safeProgress).toInt().coerceIn(0, 3)
-        val next = (current + 1) % 4
-        val rawBlend = safeProgress - floor(safeProgress)
-        val blend = rawBlend * rawBlend * (3f - 2f * rawBlend)
-        val radius = minOf(size.width, size.height) * 0.47f
-        val center = Offset(size.width * 0.5f, size.height * 0.5f)
-        val samples = 144
+        val profiles = OrganicCoverProfiles.profiles
+        val safeProgress = if (progress >= profiles.size) 0f else progress.coerceAtLeast(0f)
+        val fromIndex = floor(safeProgress).toInt().coerceIn(0, profiles.lastIndex)
+        val toIndex = (fromIndex + 1) % profiles.size
+        val rawBlend = (safeProgress - floor(safeProgress)).coerceIn(0f, 1f)
+        // Same cubic easing curve used by the HTML canvas version.
+        val delta = rawBlend - 1f
+        val easedBlend = 1f + 2.1f * delta.pow(3f) + 1.1f * delta.pow(2f)
+        val from = profiles[fromIndex]
+        val to = profiles[toIndex]
+        val radius = minOf(size.width, size.height) * 0.46f
+        val centerX = size.width * 0.48f
+        val centerY = size.height * 0.48f
         val path = Path()
 
-        for (index in 0 until samples) {
-            val angle = (index.toFloat() / samples) * (2f * PI.toFloat())
-            val from = shapeRadius(current, angle)
-            val to = shapeRadius(next, angle)
-            val distance = (from + (to - from) * blend) * radius
+        for (index in 0 until OrganicCoverSamples) {
+            val angle = index.toFloat() / OrganicCoverSamples * OrganicCoverTau + rotation
+            val distance = (from[index] + (to[index] - from[index]) * easedBlend) * radius
             val point = Offset(
-                x = center.x + cos(angle) * distance,
-                y = center.y + sin(angle) * distance,
+                x = centerX + cos(angle) * distance,
+                y = centerY + sin(angle) * distance,
             )
             if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
         }
         path.close()
         return Outline.Generic(path)
-    }
-
-    private fun shapeRadius(shape: Int, angle: Float): Float {
-        val normalized = when (shape) {
-            // A very soft sun edge instead of deep flower-like scallops.
-            0 -> 1f + 0.035f * cos(8f * angle)
-            1 -> 1f
-            // Soften the square corners so the cover never looks jagged.
-            2 -> 1f + (polygonRadius(4, angle, PI.toFloat() / 4f) - 1f) * 0.58f
-            // Keep a hint of the star silhouette without sharp-looking points.
-            else -> 0.94f + 0.06f * cos(5f * angle)
-        }
-        return normalized * 0.94f
-    }
-
-    private fun polygonRadius(sides: Int, angle: Float, offset: Float): Float {
-        val segment = (2f * PI.toFloat()) / sides
-        val shifted = angle + PI.toFloat() / 2f + offset
-        val wrapped = ((shifted % segment) + segment) % segment
-        val phi = wrapped - segment / 2f
-        return cos(PI.toFloat() / sides) / cos(phi).coerceAtLeast(0.001f)
     }
 }
 
@@ -135,7 +190,7 @@ internal fun ZunoLyricsPreview(
     val animationsDisabled = LocalAnimationsDisabled.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val previousSize = with(density) { 10.5.sp.toPx() }
-    val currentSize = with(density) { 16.sp.toPx() }
+    val currentSize = with(density) { 14.5.sp.toPx() }
 
     AnimatedContent(
         targetState = activeIndex,
@@ -238,24 +293,24 @@ internal fun ZunoLyricsPreview(
                     mutedColor.copy(alpha = 0.42f),
                     previousSize,
                     500,
-                    24f, 34f, 195f, 20f, 366f, 34f,
-                    1.02f,
+                    32f, 35f, 192f, 70f, 362f, 8f,
+                    1.035f,
                 )
                 drawLine(
                     current,
                     primaryColor,
                     currentSize,
                     700,
-                    16f, 66f, 195f, 51f, 374f, 66f,
-                    1.025f,
+                    18f, 68f, 190f, 106f, 370f, 33f,
+                    1.045f,
                 )
                 drawLine(
                     next,
                     mutedColor.copy(alpha = 0.44f),
                     previousSize,
                     500,
-                    24f, 98f, 195f, 84f, 366f, 98f,
-                    1.02f,
+                    38f, 96f, 198f, 128f, 366f, 62f,
+                    1.035f,
                 )
             }
         }
@@ -304,7 +359,7 @@ internal fun ZunoWaveSeekBar(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(82.dp)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures { offset ->
@@ -339,18 +394,44 @@ internal fun ZunoWaveSeekBar(
         val width = size.width
         val height = size.height
         val edgePadding = edgePaddingFor(width)
-        val amplitude = if (isPlaying) 3.2.dp.toPx() else 1.25.dp.toPx()
+        val scaleX = width / 390f
+        val scaleY = height / 86f
+        val amplitude = if (isPlaying) 3.4f else 2f
         val phase = if (isPlaying) wavePhase.value else 0f
+
+        fun basePoint(u: Float): Offset {
+            val t = u.coerceIn(0f, 1f)
+            val point =
+                if (t <= 0.815f) {
+                    val local = t / 0.815f
+                    Offset(
+                        x = 24f + local * 286f,
+                        y = 63f - local * 21f - sin(local * PI.toFloat()) * 2f,
+                    )
+                } else {
+                    val local = (t - 0.815f) / 0.185f
+                    val inverse = 1f - local
+                    Offset(
+                        x = inverse * inverse * 310f + 2f * inverse * local * 342f + local * local * 366f,
+                        y = inverse * inverse * 42f + 2f * inverse * local * 39f + local * local * 14f,
+                    )
+                }
+            return Offset(point.x * scaleX, point.y * scaleY)
+        }
 
         fun wavePoint(u: Float): Offset {
             val t = u.coerceIn(0f, 1f)
-            val x = edgePadding + (width - edgePadding * 2f) * t
-            // Keep the seek line level; only a gentle, low-frequency ripple moves with the music.
-            val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.82f)
-            val primaryWave = sin(t * PI.toFloat() * 10f - phase)
-            val secondaryWave = sin(t * PI.toFloat() * 5f + phase * 0.42f) * 0.20f
-            val y = height * 0.52f + (primaryWave + secondaryWave) * amplitude * envelope
-            return Offset(x, y)
+            val base = basePoint(t)
+            val before = basePoint((t - 0.002f).coerceAtLeast(0f))
+            val after = basePoint((t + 0.002f).coerceAtMost(1f))
+            val dx = after.x - before.x
+            val dy = after.y - before.y
+            val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+            val normalX = -dy / length
+            val normalY = dx / length
+            val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.42f)
+            val displacement = sin(t * 85f - phase) * amplitude * envelope * scaleY
+            return Offset(base.x + normalX * displacement, base.y + normalY * displacement)
         }
 
         fun buildPath(endFraction: Float): Path {
@@ -374,8 +455,8 @@ internal fun ZunoWaveSeekBar(
                 path = buildPath(safeValue),
                 brush = Brush.linearGradient(
                     colors = listOf(activeColor.copy(alpha = 0.86f), Color.White),
-                    start = Offset(edgePadding, height * (63f / 86f)),
-                    end = Offset(width - edgePadding, height * (14f / 86f)),
+                    start = Offset(0f, height),
+                    end = Offset(width, 0f),
                 ),
                 style = Stroke(width = 3.8.dp.toPx(), cap = StrokeCap.Round),
             )

@@ -453,9 +453,9 @@ fun V11PlayerContent(
                         .widthIn(max = 560.dp)
                         .fillMaxSize(),
             ) {
-                // Slightly larger artwork, centred more naturally without crowding the header.
-                val artSize = minOf(maxWidth * 0.92f, maxHeight * 0.46f, 382.dp)
-                val coverOffsetX = -(maxWidth * 0.08f)
+                // Match the supplied HTML cover-stage geometry.
+                val artSize = minOf(maxWidth * 0.84f, 355.dp)
+                val coverOffsetX = -(maxWidth * 0.13f)
                 val coverOffsetY = -(maxHeight * 0.055f)
                 Box(
                     modifier = Modifier.fillMaxSize().zIndex(0f),
@@ -584,42 +584,41 @@ private fun V11ArtworkStage(
     val (hapticsEnabled) = rememberPreference(EnableHapticFeedbackKey, true)
     val scope = rememberCoroutineScope()
 
-    val ambientRotation = remember { Animatable(0f) }
-    LaunchedEffect(isPlaying, animationsDisabled) {
-        if (!isPlaying || animationsDisabled) return@LaunchedEffect
-        while (true) {
-            ambientRotation.snapTo(ambientRotation.value % 360f)
-            ambientRotation.animateTo(
-                targetValue = ambientRotation.value + 360f,
-                animationSpec = tween(durationMillis = 32_000, easing = LinearEasing),
-            )
-        }
-    }
-    val ambientScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1f else 0.86f,
-        animationSpec = motion.slowSpatialSpec(),
-        label = "v11AmbientScale",
-    )
     val cardScale by animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0.9f,
         animationSpec = motion.defaultSpatialSpec(),
         label = "v11CardScale",
     )
-    val coverShapeProgress = remember { Animatable(2f) }
+    val coverShapeProgress = remember { Animatable(0f) }
+    val coverRotation = remember { Animatable(0f) }
     LaunchedEffect(isPlaying, animationsDisabled) {
         if (!isPlaying || animationsDisabled) {
-            coverShapeProgress.animateTo(
-                targetValue = 2f,
-                animationSpec = tween(durationMillis = 420),
-            )
+            coverShapeProgress.animateTo(0f, tween(durationMillis = 420))
         } else {
             coverShapeProgress.snapTo(0f)
             while (true) {
-                coverShapeProgress.animateTo(1f, tween(durationMillis = 2_200))
-                coverShapeProgress.animateTo(2f, tween(durationMillis = 2_200))
-                coverShapeProgress.animateTo(3f, tween(durationMillis = 2_200))
-                coverShapeProgress.animateTo(4f, tween(durationMillis = 2_200))
+                // HTML reference: STEP=2.8, MOVE=1.25, speed=0.55.
+                for (step in 1..7) {
+                    coverShapeProgress.animateTo(
+                        targetValue = step.toFloat(),
+                        animationSpec = tween(durationMillis = 2_270, easing = LinearEasing),
+                    )
+                    kotlinx.coroutines.delay(2_820L)
+                }
                 coverShapeProgress.snapTo(0f)
+            }
+        }
+    }
+    LaunchedEffect(isPlaying, animationsDisabled) {
+        if (!isPlaying || animationsDisabled) {
+            coverRotation.snapTo(0f)
+        } else {
+            while (true) {
+                coverRotation.animateTo(
+                    targetValue = (2f * Math.PI.toFloat()),
+                    animationSpec = tween(durationMillis = 52_000, easing = LinearEasing),
+                )
+                coverRotation.snapTo(0f)
             }
         }
     }
@@ -636,26 +635,7 @@ private fun V11ArtworkStage(
     val playLabel = stringResource(R.string.play)
     val pauseLabel = stringResource(R.string.player_pause)
     val playStateLabel = stringResource(if (isPlaying) R.string.player_state_playing else R.string.player_state_paused)
-    val ambientShape = MaterialShapes.Cookie12Sided.toShape()
-
     Box(contentAlignment = Alignment.Center) {
-        Box(
-            modifier =
-                Modifier
-                    .size(artSize * 1.22f)
-                    .graphicsLayer {
-                        rotationZ = ambientRotation.value
-                        scaleX = ambientScale
-                        scaleY = ambientScale
-                    }.background(palette.ambient.copy(alpha = 0.7f), ambientShape),
-        )
-        ZunoPulseVisualizer(
-            audioSessionId = audioSessionId,
-            isPlaying = isPlaying,
-            shapeProgress = coverShapeProgress.value,
-            color = palette.accent,
-            modifier = Modifier.size(artSize * 1.18f),
-        )
         AnimatedContent(
             targetState = frame,
             contentKey = { it.key.id },
@@ -677,7 +657,7 @@ private fun V11ArtworkStage(
             },
             label = "v11Artwork",
         ) { shown ->
-            val shape = MorphingCoverShape(coverShapeProgress.value)
+            val shape = MorphingCoverShape(coverShapeProgress.value, coverRotation.value)
             Box(
                 modifier =
                     Modifier
