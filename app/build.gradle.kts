@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 171
-        versionName = "16.0.29" // ZUNO album-reactive player polish
+        versionCode = 172
+        versionName = "16.0.30" // ZUNO album-reactive player polish
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

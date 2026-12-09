@@ -1160,15 +1160,16 @@ private fun V11ActionToolbar(
             .padding(horizontal = 22.dp)
             .height(54.dp),
         shape = CircleShape,
-        color = Color(0xFF101214).copy(alpha = 0.92f),
+        // A translucent surface tinted by the active artwork palette, never a fixed black bar.
+        color = palette.ambient.copy(alpha = 0.20f),
         contentColor = palette.onField,
         border = BorderStroke(
             1.dp,
             Brush.linearGradient(
                 listOf(
-                    Color.White.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.07f),
-                    Color.White.copy(alpha = 0.13f),
+                    palette.onField.copy(alpha = 0.24f),
+                    palette.accent.copy(alpha = 0.32f),
+                    palette.onField.copy(alpha = 0.10f),
                 ),
             ),
         ),
