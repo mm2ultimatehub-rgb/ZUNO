@@ -695,4 +695,19 @@
     <string name="zuno_home_tagline">Маленькая вселенная звука</string>
     <string name="updates_status_newer_build_title">Установлена более новая сборка</string>
     <string name="updates_status_newer_build_desc">Эта версия новее последнего публичного релиза. Вы уже используете более новую сборку; обновление не требуется.</string>
+
+    <string name="v11_layout_picker_title">Выберите вид плеера</string>
+    <string name="v11_layout_picker_description">Выберите оформление. Оно сохранится на этом устройстве.</string>
+    <string name="v11_layout_original">ZUNO Original</string>
+    <string name="v11_layout_original_desc">Органичная обложка, изогнутые строки текста и фирменная волновая шкала.</string>
+    <string name="v11_layout_color_flow">Color Flow</string>
+    <string name="v11_layout_color_flow_desc">Цвета обложки и круговое кольцо прогресса.</string>
+    <string name="v11_layout_soft_neumorphic">Soft Neumorphism</string>
+    <string name="v11_layout_soft_neumorphic_desc">Тёплые кремовые поверхности, мягкая глубина и рельефные элементы управления.</string>
+    <string name="v11_layout_mono_arc">Mono Arc</string>
+    <string name="v11_layout_mono_arc_desc">Минималистичный монохромный дизайн и интерактивная дуга вокруг обложки.</string>
+    <string name="v11_layout_liquid_wave">Liquid Wave</string>
+    <string name="v11_layout_liquid_wave_desc">Светлый минималистичный дизайн с плавной волновой шкалой.</string>
+    <string name="v11_layout_selected">Выбрано</string>
+    <string name="v11_layout_studio_label">СТУДИЯ ПЛЕЕРА</string>
 </resources>

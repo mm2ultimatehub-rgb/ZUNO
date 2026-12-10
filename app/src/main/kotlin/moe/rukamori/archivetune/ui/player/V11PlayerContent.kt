@@ -118,6 +118,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.min
 import androidx.media3.common.Player.STATE_BUFFERING
 import androidx.media3.common.Player.STATE_ENDED
@@ -280,27 +281,27 @@ fun V11PlayerContent(
         when (selectedLayout) {
             V11PlayerLayout.SOFT_NEUMORPHIC ->
                 V11Palette(
-                    field = Color(0xFFE9D8B1),
-                    onField = Color(0xFF715D36),
-                    accent = Color(0xFFB99A61),
-                    onAccent = Color(0xFFF9F0D9),
-                    ambient = Color(0xFFD7C18F),
+                    field = Color(0xFFF0E7D6),
+                    onField = Color(0xFF66573E),
+                    accent = Color(0xFFB58D52),
+                    onAccent = Color(0xFFFFF9ED),
+                    ambient = Color(0xFFDDCFB4),
                 )
             V11PlayerLayout.MONO_ARC ->
                 V11Palette(
-                    field = Color(0xFFAAAAAA),
-                    onField = Color(0xFF242424),
-                    accent = Color(0xFF343434),
-                    onAccent = Color.White,
-                    ambient = Color(0xFFD0D0D0),
+                    field = Color(0xFF15191F),
+                    onField = Color(0xFFF3F5F7),
+                    accent = Color(0xFFE4E8ED),
+                    onAccent = Color(0xFF171B20),
+                    ambient = Color(0xFF343B45),
                 )
             V11PlayerLayout.LIQUID_WAVE ->
                 V11Palette(
-                    field = Color(0xFFF4F4F4),
+                    field = Color(0xFFF6F4F2),
                     onField = Color(0xFF25272B),
-                    accent = Color(0xFFE85A63),
+                    accent = Color(0xFFD95B68),
                     onAccent = Color.White,
-                    ambient = Color(0xFFE6E6E6),
+                    ambient = Color(0xFFE8DDDF),
                 )
             else -> palette
         }
@@ -459,6 +460,17 @@ fun V11PlayerContent(
     }
     val softSeekSection: @Composable () -> Unit = {
         V11LinearSeekSection(
+            sliderPosition = sliderPosition,
+            position = position,
+            duration = duration,
+            isPlaying = isPlaying,
+            palette = displayPalette,
+            onSliderValueChange = onSliderValueChange,
+            onSliderValueChangeFinished = onSliderValueChangeFinished,
+        )
+    }
+    val alternativeWaveSeekSection: @Composable () -> Unit = {
+        V11AlternativeWaveSeekSection(
             sliderPosition = sliderPosition,
             position = position,
             duration = duration,
@@ -646,9 +658,11 @@ fun V11PlayerContent(
             durationMs = duration,
             header = header,
             lyricsPreview = lyricsPreview,
-            seekSection = seekSection,
+            alternativeWaveSeekSection = alternativeWaveSeekSection,
             softSeekSection = softSeekSection,
             metadata = metadata,
+            isPlaying = isPlaying,
+            isBuffering = isBuffering,
             transport = transport,
             toolbar = toolbar,
             onPlayPause = onPlayPause,
@@ -683,149 +697,539 @@ private fun V11AlternativePlayerContent(
     durationMs: Long,
     header: @Composable () -> Unit,
     lyricsPreview: @Composable () -> Unit,
-    seekSection: @Composable () -> Unit,
+    alternativeWaveSeekSection: @Composable () -> Unit,
     softSeekSection: @Composable () -> Unit,
     metadata: @Composable (Boolean) -> Unit,
     transport: @Composable (Dp) -> Unit,
     toolbar: @Composable (Boolean) -> Unit,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
 ) {
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(palette.field, lerp(palette.field, palette.ambient, 0.42f)),
-                ),
-            ),
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrow = maxWidth < 360.dp
-        val artworkSize =
-            minOf(
-                if (landscape) maxHeight * 0.58f else maxWidth * 0.66f,
-                when (layout) {
-                    V11PlayerLayout.COLOR_FLOW -> 258.dp
-                    V11PlayerLayout.SOFT_NEUMORPHIC -> 214.dp
-                    V11PlayerLayout.MONO_ARC -> 278.dp
-                    V11PlayerLayout.LIQUID_WAVE -> 210.dp
-                    V11PlayerLayout.ORIGINAL -> 258.dp
-                },
-            ).coerceAtLeast(150.dp)
+        val artworkLimit = if (landscape) maxHeight * 0.52f else maxWidth * 0.72f
+        val artworkSize = minOf(
+            artworkLimit,
+            when (layout) {
+                V11PlayerLayout.COLOR_FLOW -> 286.dp
+                V11PlayerLayout.SOFT_NEUMORPHIC -> 252.dp
+                V11PlayerLayout.MONO_ARC -> 286.dp
+                V11PlayerLayout.LIQUID_WAVE -> 284.dp
+                V11PlayerLayout.ORIGINAL -> 258.dp
+            },
+        ).coerceAtLeast(164.dp)
+        val layoutTitle = when (layout) {
+            V11PlayerLayout.ORIGINAL -> stringResource(R.string.v11_layout_original)
+            V11PlayerLayout.COLOR_FLOW -> stringResource(R.string.v11_layout_color_flow)
+            V11PlayerLayout.SOFT_NEUMORPHIC -> stringResource(R.string.v11_layout_soft_neumorphic)
+            V11PlayerLayout.MONO_ARC -> stringResource(R.string.v11_layout_mono_arc)
+            V11PlayerLayout.LIQUID_WAVE -> stringResource(R.string.v11_layout_liquid_wave)
+        }
 
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            palette.field,
+                            lerp(palette.field, palette.ambient, 0.34f),
+                            lerp(palette.field, palette.onField, 0.035f),
+                        ),
+                    ),
+                ),
         ) {
-            header()
-            Spacer(Modifier.height(if (landscape) 4.dp else 12.dp))
-            when (layout) {
-                V11PlayerLayout.COLOR_FLOW -> {
-                    metadata(true)
-                    Spacer(Modifier.height(12.dp))
-                    V11CircularArtworkProgress(
-                        artworkUrl = artworkUrl,
-                        progress = progress,
-                        palette = palette,
-                        size = artworkSize,
-                        enabled = durationMs > 0L,
-                        onPlayPause = onPlayPause,
-                        onSeek = onSeek,
-                        onSeekFinished = onSeekFinished,
-                    )
-                    V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
-                    Spacer(Modifier.height(6.dp))
-                    transport(if (narrow) 58.dp else 66.dp)
-                    Spacer(Modifier.height(8.dp))
-                    lyricsPreview()
-                }
-
-                V11PlayerLayout.SOFT_NEUMORPHIC -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                        shape = RoundedCornerShape(34.dp),
-                        color = Color(0xFFF0E3C2),
-                        contentColor = palette.onField,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.62f)),
-                        shadowElevation = 16.dp,
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (-170).dp)
+                    .size(420.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                palette.accent.copy(alpha = 0.22f),
+                                palette.ambient.copy(alpha = 0.12f),
+                                Color.Transparent,
+                            ),
+                        ),
+                        CircleShape,
+                    ),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 132.dp, y = 126.dp)
+                    .size(310.dp)
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                palette.ambient.copy(alpha = 0.18f),
+                                palette.accent.copy(alpha = 0.07f),
+                                Color.Transparent,
+                            ),
+                        ),
+                        CircleShape,
+                    ),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                header()
+                Spacer(Modifier.height(if (landscape) 4.dp else 12.dp))
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 520.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(if (narrow) 12.dp else 16.dp),
+                ) {
+                    when (layout) {
+                        V11PlayerLayout.COLOR_FLOW -> {
+                            V11AlternativeStyleTag(layoutTitle, palette)
                             V11CircularArtworkProgress(
                                 artworkUrl = artworkUrl,
                                 progress = progress,
                                 palette = palette,
-                                size = artworkSize * 0.86f,
+                                size = artworkSize,
                                 enabled = durationMs > 0L,
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
                                 onPlayPause = onPlayPause,
                                 onSeek = onSeek,
                                 onSeekFinished = onSeekFinished,
                             )
-                            Spacer(Modifier.height(10.dp))
-                            metadata(true)
-                            Spacer(Modifier.height(8.dp))
-                            softSeekSection()
-                            Spacer(Modifier.height(8.dp))
-                            transport(70.dp)
-                            Spacer(Modifier.height(4.dp))
-                            lyricsPreview()
+                            V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
+                            V11AlternativeMetadataPanel(palette) {
+                                metadata(true)
+                                Spacer(Modifier.height(16.dp))
+                                transport(if (narrow) 60.dp else 70.dp)
+                            }
+                            V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
+
+                        V11PlayerLayout.SOFT_NEUMORPHIC -> {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(34.dp),
+                                color = Color(0xFFF0E7D6),
+                                contentColor = Color(0xFF66573E),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.88f)),
+                                shadowElevation = 22.dp,
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(
+                                                    Color(0xFFF8F2E6),
+                                                    Color(0xFFEDE2CC),
+                                                    Color(0xFFF2EBDD),
+                                                ),
+                                            ),
+                                            RoundedCornerShape(34.dp),
+                                        )
+                                        .padding(horizontal = 18.dp, vertical = 22.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(15.dp),
+                                ) {
+                                    V11AlternativeStyleTag(layoutTitle, palette.copy(
+                                        field = Color(0xFFF0E7D6),
+                                        onField = Color(0xFF66573E),
+                                        accent = Color(0xFFB58D52),
+                                        onAccent = Color(0xFFFFF9ED),
+                                        ambient = Color(0xFFDDCFB4),
+                                    ))
+                                    V11SquareArtworkControl(
+                                        artworkUrl = artworkUrl,
+                                        size = minOf(artworkSize * 0.88f, 224.dp),
+                                        palette = palette,
+                                        isPlaying = isPlaying,
+                                        onPlayPause = onPlayPause,
+                                        cornerRadius = 30.dp,
+                                    )
+                                    metadata(true)
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(22.dp),
+                                        color = Color(0xFFE8DCC2),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.64f)),
+                                        shadowElevation = 4.dp,
+                                    ) {
+                                        Column(Modifier.padding(horizontal = 15.dp, vertical = 8.dp)) {
+                                            softSeekSection()
+                                        }
+                                    }
+                                    transport(if (narrow) 60.dp else 70.dp)
+                                    V11AlternativeLyricsPanel(
+                                        palette.copy(
+                                            field = Color(0xFFF0E7D6),
+                                            onField = Color(0xFF66573E),
+                                            accent = Color(0xFFB58D52),
+                                            onAccent = Color(0xFFFFF9ED),
+                                            ambient = Color(0xFFDDCFB4),
+                                        ),
+                                        lyricsPreview,
+                                    )
+                                }
+                            }
+                        }
+
+                        V11PlayerLayout.MONO_ARC -> {
+                            V11AlternativeStyleTag(layoutTitle, palette)
+                            V11AlternativeMetadataPanel(palette) {
+                                metadata(true)
+                            }
+                            V11CircularArtworkProgress(
+                                artworkUrl = artworkUrl,
+                                progress = progress,
+                                palette = palette,
+                                size = artworkSize,
+                                enabled = durationMs > 0L,
+                                isPlaying = isPlaying,
+                                isBuffering = isBuffering,
+                                onPlayPause = onPlayPause,
+                                onSeek = onSeek,
+                                onSeekFinished = onSeekFinished,
+                            )
+                            V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
+                            V11AlternativeMetadataPanel(palette) {
+                                softSeekSection()
+                                Spacer(Modifier.height(10.dp))
+                                transport(if (narrow) 58.dp else 68.dp)
+                            }
+                            V11AlternativeLyricsPanel(palette, lyricsPreview)
+                        }
+
+                        V11PlayerLayout.LIQUID_WAVE -> {
+                            V11AlternativeStyleTag(layoutTitle, palette)
+                            V11SquareArtworkControl(
+                                artworkUrl = artworkUrl,
+                                size = artworkSize,
+                                palette = palette,
+                                isPlaying = isPlaying,
+                                onPlayPause = onPlayPause,
+                                cornerRadius = 34.dp,
+                            )
+                            V11AlternativeMetadataPanel(palette) {
+                                metadata(true)
+                                Spacer(Modifier.height(12.dp))
+                                alternativeWaveSeekSection()
+                            }
+                            V11AlternativeMetadataPanel(palette) {
+                                transport(if (narrow) 58.dp else 68.dp)
+                            }
+                            V11AlternativeLyricsPanel(palette, lyricsPreview)
+                        }
+
+                        V11PlayerLayout.ORIGINAL -> Unit
                     }
+                    Spacer(Modifier.height(2.dp))
+                    toolbar(narrow)
                 }
-
-                V11PlayerLayout.MONO_ARC -> {
-                    metadata(true)
-                    Spacer(Modifier.height(10.dp))
-                    V11CircularArtworkProgress(
-                        artworkUrl = artworkUrl,
-                        progress = progress,
-                        palette = palette,
-                        size = artworkSize,
-                        enabled = durationMs > 0L,
-                        onPlayPause = onPlayPause,
-                        onSeek = onSeek,
-                        onSeekFinished = onSeekFinished,
-                    )
-                    V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
-                    Spacer(Modifier.height(8.dp))
-                    lyricsPreview()
-                    Spacer(Modifier.height(4.dp))
-                    transport(if (narrow) 58.dp else 64.dp)
-                }
-
-                V11PlayerLayout.LIQUID_WAVE -> {
-                    V11CircularArtworkProgress(
-                        artworkUrl = artworkUrl,
-                        progress = progress,
-                        palette = palette,
-                        size = artworkSize,
-                        enabled = durationMs > 0L,
-                        onPlayPause = onPlayPause,
-                        onSeek = onSeek,
-                        onSeekFinished = onSeekFinished,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    lyricsPreview()
-                    Spacer(Modifier.height(4.dp))
-                    metadata(true)
-                    Spacer(Modifier.height(4.dp))
-                    seekSection()
-                    Spacer(Modifier.height(4.dp))
-                    transport(if (narrow) 56.dp else 62.dp)
-                }
-
-                V11PlayerLayout.ORIGINAL -> Unit
             }
-            Spacer(Modifier.height(if (landscape) 8.dp else 14.dp))
-            toolbar(narrow)
         }
     }
+}
+
+@Composable
+private fun V11AlternativeStyleTag(
+    title: String,
+    palette: V11Palette,
+) {
+    Surface(
+        shape = CircleShape,
+        color = palette.accent.copy(alpha = 0.09f),
+        contentColor = palette.onField.copy(alpha = 0.82f),
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    palette.accent.copy(alpha = 0.34f),
+                    palette.onField.copy(alpha = 0.12f),
+                    palette.accent.copy(alpha = 0.16f),
+                ),
+            ),
+        ),
+        shadowElevation = 3.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Box(Modifier.size(7.dp).background(palette.accent, CircleShape))
+            Text(
+                text = title.uppercase(),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun V11AlternativeMetadataPanel(
+    palette: V11Palette,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = palette.onField.copy(alpha = 0.035f),
+        contentColor = palette.onField,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    palette.onField.copy(alpha = 0.15f),
+                    palette.accent.copy(alpha = 0.22f),
+                    palette.onField.copy(alpha = 0.065f),
+                ),
+            ),
+        ),
+        shadowElevation = 8.dp,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            palette.accent.copy(alpha = 0.055f),
+                            palette.onField.copy(alpha = 0.018f),
+                            Color.Transparent,
+                        ),
+                    ),
+                )
+                .padding(horizontal = 19.dp, vertical = 18.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun V11AlternativeLyricsPanel(
+    palette: V11Palette,
+    lyricsPreview: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = palette.onField.copy(alpha = 0.032f),
+        contentColor = palette.onField,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    palette.onField.copy(alpha = 0.13f),
+                    palette.accent.copy(alpha = 0.17f),
+                    palette.onField.copy(alpha = 0.055f),
+                ),
+            ),
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(
+                        listOf(palette.accent.copy(alpha = 0.045f), Color.Transparent),
+                    ),
+                )
+                .padding(horizontal = 15.dp, vertical = 13.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = palette.accent.copy(alpha = 0.10f),
+                    contentColor = palette.onField.copy(alpha = 0.78f),
+                    border = BorderStroke(1.dp, palette.accent.copy(alpha = 0.16f)),
+                ) {
+                    Text(
+                        text = stringResource(R.string.lyrics).uppercase(),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.0.sp,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .background(palette.accent.copy(alpha = 0.92f), CircleShape),
+                )
+            }
+            Spacer(Modifier.height(7.dp))
+            lyricsPreview()
+        }
+    }
+}
+
+@Composable
+private fun V11SquareArtworkControl(
+    artworkUrl: String?,
+    size: Dp,
+    palette: V11Palette,
+    isPlaying: Boolean,
+    onPlayPause: () -> Unit,
+    cornerRadius: Dp,
+) {
+    val artworkShape = RoundedCornerShape(cornerRadius)
+    val artworkScale by animateFloatAsState(
+        targetValue = if (isPlaying) 1f else 0.976f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "v11SquareArtworkScale",
+    )
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (isPlaying) 0.24f else 0.11f,
+        animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),
+        label = "v11SquareArtworkGlow",
+    )
+    Box(
+        modifier = Modifier.size(size + 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size + 20.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            palette.accent.copy(alpha = glowAlpha),
+                            palette.ambient.copy(alpha = glowAlpha * 0.44f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .size(size)
+                .graphicsLayer {
+                    shape = artworkShape
+                    clip = true
+                    shadowElevation = 24.dp.toPx()
+                    scaleX = artworkScale
+                    scaleY = artworkScale
+                }
+                .border(
+                    width = 1.5.dp,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.82f),
+                            palette.accent.copy(alpha = 0.60f),
+                            palette.onField.copy(alpha = 0.20f),
+                        ),
+                    ),
+                    shape = artworkShape,
+                )
+                .clickable(role = Role.Button, onClick = onPlayPause),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = rememberOfflineArtworkImageRequest(artworkUrl),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = 0.08f),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.27f),
+                            ),
+                        ),
+                    ),
+            )
+            Surface(
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = if (isPlaying) 0.25f else 0.48f),
+                contentColor = Color.White,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.54f)),
+                shadowElevation = 12.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.play),
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun V11AlternativeWaveSeekSection(
+    sliderPosition: Long?,
+    position: Long,
+    duration: Long,
+    isPlaying: Boolean,
+    palette: V11Palette,
+    onSliderValueChange: (Long) -> Unit,
+    onSliderValueChangeFinished: () -> Unit,
+) {
+    val knownDuration = duration > 0L
+    val (smoothFraction, displayedPosition) =
+        rememberSmoothProgress(
+            isPlayingProvider = { isPlaying },
+            currentPositionProvider = { sliderPosition ?: position },
+            totalDuration = duration.coerceAtLeast(0L),
+        )
+    val scrubbing = sliderPosition != null
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (knownDuration) makeTimeString(sliderPosition ?: displayedPosition.value) else "--:--",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (scrubbing) palette.accent else palette.onField.copy(alpha = 0.78f),
+        )
+        Text(
+            text = if (knownDuration) makeTimeString(duration) else "--:--",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = palette.onField.copy(alpha = 0.62f),
+        )
+    }
+    ZunoWaveSeekBar(
+        value = smoothFraction.value,
+        onValueChange = { fraction ->
+            if (knownDuration) onSliderValueChange((fraction * duration).toLong())
+        },
+        onValueChangeFinished = onSliderValueChangeFinished,
+        enabled = knownDuration,
+        isPlaying = isPlaying,
+        activeColor = palette.accent,
+        inactiveColor = palette.onField.copy(alpha = 0.18f),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -835,6 +1239,8 @@ private fun V11CircularArtworkProgress(
     palette: V11Palette,
     size: Dp,
     enabled: Boolean,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -843,6 +1249,11 @@ private fun V11CircularArtworkProgress(
     val latestOnSeek by rememberUpdatedState(onSeek)
     val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
     val safeProgress = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = safeProgress,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "v11CircularArtworkProgress",
+    )
 
     Box(
         modifier = Modifier.size(size),
@@ -859,7 +1270,7 @@ private fun V11CircularArtworkProgress(
                         val dy = point.y - centerY
                         val distance = sqrt(dx * dx + dy * dy)
                         val outerRadius = minOf(this.size.width, this.size.height) * 0.49f
-                        val innerRadius = outerRadius - 24.dp.toPx()
+                        val innerRadius = outerRadius - 27.dp.toPx()
                         if (distance < innerRadius || distance > outerRadius) return null
                         val angle = ((atan2(dy, dx) * 180f / PI.toFloat()) + 360f) % 360f
                         val sweep = (angle - 135f + 360f) % 360f
@@ -871,12 +1282,6 @@ private fun V11CircularArtworkProgress(
                         if (fraction != null && enabled) {
                             latestOnSeek(fraction)
                             latestOnSeekFinished()
-                        } else {
-                            val center = Offset(this.size.width / 2f, this.size.height / 2f)
-                            val distance = (point - center).getDistance()
-                            if (distance < minOf(this.size.width, this.size.height) * 0.36f) {
-                                latestOnPlayPause()
-                            }
                         }
                     }
                 }
@@ -889,7 +1294,7 @@ private fun V11CircularArtworkProgress(
                         val dy = point.y - centerY
                         val distance = sqrt(dx * dx + dy * dy)
                         val outerRadius = minOf(this.size.width, this.size.height) * 0.49f
-                        val innerRadius = outerRadius - 24.dp.toPx()
+                        val innerRadius = outerRadius - 27.dp.toPx()
                         if (distance < innerRadius || distance > outerRadius) return null
                         val angle = ((atan2(dy, dx) * 180f / PI.toFloat()) + 360f) % 360f
                         val sweep = (angle - 135f + 360f) % 360f
@@ -917,11 +1322,20 @@ private fun V11CircularArtworkProgress(
                     }
                 },
         ) {
-            val stroke = 3.dp.toPx()
-            val arcDiameter = this.size.minDimension - stroke * 2f
-            val arcTopLeft = Offset((this.size.width - arcDiameter) / 2f, (this.size.height - arcDiameter) / 2f)
+            val stroke = 5.dp.toPx()
+            val arcDiameter = this.size.minDimension - stroke * 2f - 4.dp.toPx()
+            val arcTopLeft = Offset(
+                (this.size.width - arcDiameter) / 2f,
+                (this.size.height - arcDiameter) / 2f,
+            )
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
+            drawCircle(
+                color = palette.accent.copy(alpha = 0.08f),
+                radius = this.size.minDimension * 0.48f,
+                center = center,
+            )
             drawArc(
-                color = palette.onField.copy(alpha = 0.18f),
+                color = palette.onField.copy(alpha = 0.12f),
                 startAngle = 135f,
                 sweepAngle = 270f,
                 useCenter = false,
@@ -930,34 +1344,73 @@ private fun V11CircularArtworkProgress(
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
             drawArc(
-                color = palette.accent,
+                brush = Brush.sweepGradient(
+                    listOf(
+                        palette.accent.copy(alpha = 0.58f),
+                        palette.accent,
+                        palette.onAccent.copy(alpha = 0.94f),
+                        palette.accent,
+                    ),
+                ),
                 startAngle = 135f,
-                sweepAngle = 270f * safeProgress,
+                sweepAngle = 270f * animatedProgress,
                 useCenter = false,
                 topLeft = arcTopLeft,
                 size = Size(arcDiameter, arcDiameter),
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
-            val angle = (135f + 270f * safeProgress) * PI.toFloat() / 180f
+            val innerDiameter = arcDiameter - 9.dp.toPx()
+            drawArc(
+                color = palette.onField.copy(alpha = 0.06f),
+                startAngle = 135f,
+                sweepAngle = 270f,
+                useCenter = false,
+                topLeft = Offset(
+                    (this.size.width - innerDiameter) / 2f,
+                    (this.size.height - innerDiameter) / 2f,
+                ),
+                size = Size(innerDiameter, innerDiameter),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+            val angle = (135f + 270f * animatedProgress) * PI.toFloat() / 180f
             val radius = arcDiameter / 2f
-            val center = Offset(this.size.width / 2f, this.size.height / 2f)
             val thumb = Offset(center.x + cos(angle) * radius, center.y + sin(angle) * radius)
-            drawCircle(palette.accent.copy(alpha = 0.20f), 9.dp.toPx(), thumb)
-            drawCircle(Color.White, 4.dp.toPx(), thumb)
+            drawCircle(palette.accent.copy(alpha = 0.22f), 11.dp.toPx(), thumb)
+            drawCircle(Color.White.copy(alpha = 0.98f), 4.5.dp.toPx(), thumb)
         }
         AsyncImage(
             model = rememberOfflineArtworkImageRequest(artworkUrl),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxSize(0.77f)
+                .fillMaxSize(0.74f)
                 .graphicsLayer {
                     shape = CircleShape
                     clip = true
-                    shadowElevation = 14.dp.toPx()
+                    shadowElevation = 18.dp.toPx()
                 }
-                .border(2.dp, palette.onField.copy(alpha = 0.12f), CircleShape),
+                .border(2.dp, Color.White.copy(alpha = 0.82f), CircleShape),
         )
+        Surface(
+            modifier = Modifier.size(58.dp).clickable(role = Role.Button, onClick = onPlayPause),
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = if (isPlaying) 0.22f else 0.48f),
+            contentColor = Color.White,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.48f)),
+            shadowElevation = 9.dp,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (isBuffering) {
+                    LoadingIndicator(color = Color.White, modifier = Modifier.size(25.dp))
+                } else {
+                    Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.play),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -967,23 +1420,34 @@ private fun V11ProgressTimeLabels(
     durationMs: Long,
     palette: V11Palette,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        shape = CircleShape,
+        color = palette.onField.copy(alpha = 0.055f),
+        border = BorderStroke(1.dp, palette.onField.copy(alpha = 0.08f)),
     ) {
-        Text(
-            text = makeTimeString(currentPositionMs),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.onField.copy(alpha = 0.78f),
-        )
-        Text(
-            text = if (durationMs > 0L) makeTimeString(durationMs) else "--:--",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.onField.copy(alpha = 0.78f),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 17.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = makeTimeString(currentPositionMs),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = palette.onField,
+            )
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .background(palette.accent.copy(alpha = 0.86f), CircleShape),
+            )
+            Text(
+                text = if (durationMs > 0L) makeTimeString(durationMs) else "--:--",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.onField.copy(alpha = 0.66f),
+            )
+        }
     }
 }
 

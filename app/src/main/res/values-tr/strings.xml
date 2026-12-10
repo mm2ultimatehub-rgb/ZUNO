@@ -606,4 +606,5 @@
     <string name="v11_layout_liquid_wave">Liquid Wave</string>
     <string name="v11_layout_liquid_wave_desc">Akıcı dalga çubuğuna sahip açık renkli, sade tasarım.</string>
     <string name="v11_layout_selected">Seçili</string>
+    <string name="v11_layout_studio_label">ÇALMA STÜDYOSU</string>
 </resources>
