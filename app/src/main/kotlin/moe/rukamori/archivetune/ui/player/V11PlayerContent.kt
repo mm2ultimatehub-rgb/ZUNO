@@ -481,6 +481,18 @@ fun V11PlayerContent(
             centered = centered,
         )
     }
+    val originalMetadata: @Composable (Boolean) -> Unit = { wide ->
+        V11Metadata(
+            frame = frame,
+            swipeState = swipeState,
+            palette = displayPalette,
+            titleStyleLevel = if (wide) 1 else 0,
+            onTitleClick = titleActions.onTitleClick,
+            onTitleLongClick = titleActions.onCopyTitle,
+            onArtistClick = titleActions.onArtistClick,
+            onArtistLongClick = titleActions.onCopyArtists,
+        )
+    }
     val transport: @Composable (Dp) -> Unit = { height ->
         V11TransportGroup(
             isPlaying = isPlaying,
@@ -500,7 +512,7 @@ fun V11PlayerContent(
         Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
         seekSection()
         Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
-        metadata(wide)
+        originalMetadata(wide)
         Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
         transport(if (wide) 76.dp else if (compact) 58.dp else 62.dp)
     }
