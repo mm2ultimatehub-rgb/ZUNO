@@ -918,8 +918,8 @@ private fun V11CircularArtworkProgress(
                 },
         ) {
             val stroke = 3.dp.toPx()
-            val arcDiameter = size.minDimension - stroke * 2f
-            val arcTopLeft = Offset((size.width - arcDiameter) / 2f, (size.height - arcDiameter) / 2f)
+            val arcDiameter = this.size.minDimension - stroke * 2f
+            val arcTopLeft = Offset((this.size.width - arcDiameter) / 2f, (this.size.height - arcDiameter) / 2f)
             drawArc(
                 color = palette.onField.copy(alpha = 0.18f),
                 startAngle = 135f,
