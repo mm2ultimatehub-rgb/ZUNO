@@ -940,7 +940,7 @@ private fun V11CircularArtworkProgress(
             )
             val angle = (135f + 270f * safeProgress) * PI.toFloat() / 180f
             val radius = arcDiameter / 2f
-            val center = Offset(size.width / 2f, size.height / 2f)
+            val center = Offset(this.size.width / 2f, this.size.height / 2f)
             val thumb = Offset(center.x + cos(angle) * radius, center.y + sin(angle) * radius)
             drawCircle(palette.accent.copy(alpha = 0.20f), 9.dp.toPx(), thumb)
             drawCircle(Color.White, 4.dp.toPx(), thumb)
