@@ -7,6 +7,8 @@
 package moe.rukamori.archivetune.ui.player
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -30,12 +34,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.V11PlayerLayout
 
@@ -47,6 +53,20 @@ internal fun V11PlayerLayoutPickerSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val selectedTitle = when (selectedLayout) {
+        V11PlayerLayout.ORIGINAL -> stringResource(R.string.v11_layout_original)
+        V11PlayerLayout.COLOR_FLOW -> stringResource(R.string.v11_layout_color_flow)
+        V11PlayerLayout.SOFT_NEUMORPHIC -> stringResource(R.string.v11_layout_soft_neumorphic)
+        V11PlayerLayout.MONO_ARC -> stringResource(R.string.v11_layout_mono_arc)
+        V11PlayerLayout.LIQUID_WAVE -> stringResource(R.string.v11_layout_liquid_wave)
+    }
+    val selectedDescription = when (selectedLayout) {
+        V11PlayerLayout.ORIGINAL -> stringResource(R.string.v11_layout_original_desc)
+        V11PlayerLayout.COLOR_FLOW -> stringResource(R.string.v11_layout_color_flow_desc)
+        V11PlayerLayout.SOFT_NEUMORPHIC -> stringResource(R.string.v11_layout_soft_neumorphic_desc)
+        V11PlayerLayout.MONO_ARC -> stringResource(R.string.v11_layout_mono_arc_desc)
+        V11PlayerLayout.LIQUID_WAVE -> stringResource(R.string.v11_layout_liquid_wave_desc)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -54,20 +74,82 @@ internal fun V11PlayerLayoutPickerSheet(
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.70f)),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.v11_layout_studio_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.25.sp,
+                        )
+                        Text(
+                            text = stringResource(R.string.v11_layout_picker_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(R.string.v11_layout_picker_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    V11LayoutMiniPreview(
+                        selectedLayout,
+                        Modifier.size(width = 94.dp, height = 104.dp),
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = selectedTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ) {
+                    Text(
+                        text = stringResource(R.string.v11_layout_selected).uppercase(),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.7.sp,
+                    )
+                }
+            }
             Text(
-                text = stringResource(R.string.v11_layout_picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.v11_layout_picker_description),
-                style = MaterialTheme.typography.bodyMedium,
+                text = selectedDescription,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 3.dp),
             )
-            Spacer(Modifier.height(2.dp))
             V11PlayerLayout.values().forEach { layout ->
                 V11PlayerLayoutOption(
                     layout = layout,
@@ -99,43 +181,62 @@ private fun V11PlayerLayoutOption(
         V11PlayerLayout.MONO_ARC -> stringResource(R.string.v11_layout_mono_arc_desc)
         V11PlayerLayout.LIQUID_WAVE -> stringResource(R.string.v11_layout_liquid_wave_desc)
     }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.52f)
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.56f)
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
         },
+        label = "layoutOptionContainer",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.76f)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
+        label = "layoutOptionBorder",
+    )
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-        ),
-        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            modifier = Modifier.fillMaxWidth().padding(11.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(13.dp),
         ) {
-            V11LayoutMiniPreview(layout, Modifier.size(width = 72.dp, height = 78.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            V11LayoutMiniPreview(
+                layout,
+                Modifier.size(width = 82.dp, height = 76.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
-                    description,
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (selected) {
-                Text(
-                    text = "✓",
+                Surface(
+                    modifier = Modifier.size(27.dp),
+                    shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("✓", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
     }
@@ -166,8 +267,30 @@ private fun V11LayoutMiniPreview(
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFFE85B65)
         V11PlayerLayout.ORIGINAL -> Color(0xFFD9D2A7)
     }
-    Canvas(modifier.clip(RoundedCornerShape(14.dp)).background(background)) {
-        drawRoundRect(background)
+    Canvas(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        background,
+                        accent.copy(alpha = 0.74f),
+                        background,
+                    ),
+                ),
+            ),
+    ) {
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                listOf(background, accent.copy(alpha = 0.58f), background),
+            ),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.10f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.07f, size.height * 0.07f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.86f, size.height * 0.40f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+        )
         val cx = size.width * 0.5f
         when (layout) {
             V11PlayerLayout.ORIGINAL -> {
