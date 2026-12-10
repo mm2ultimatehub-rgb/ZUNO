@@ -508,8 +508,8 @@ fun V11PlayerContent(
                         .fillMaxSize(),
             ) {
                 // Match the supplied HTML cover-stage geometry.
-                // Larger album stage, still spilling naturally from the upper-left.
-                val artSize = minOf(maxWidth, 420.dp)
+                // A little larger while preserving the established upper-left placement.
+                val artSize = minOf(maxWidth * 1.07f, 448.dp)
                 val coverOffsetX = -(maxWidth * 0.13f)
                 val coverOffsetY = -(maxHeight * 0.055f)
                 Box(

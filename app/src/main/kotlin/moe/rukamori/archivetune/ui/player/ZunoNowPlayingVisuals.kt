@@ -421,26 +421,21 @@ internal fun ZunoWaveSeekBar(
         val edgePadding = edgePaddingFor(width)
         val scaleX = width / 390f
         val scaleY = height / 86f
-        val amplitude = if (isPlaying) 3.4f else 2f
+        val amplitude = if (isPlaying) 2.4f else 1.5f
         val phase = if (isPlaying) wavePhase.value else 0f
 
         fun basePoint(u: Float): Offset {
             val t = u.coerceIn(0f, 1f)
-            val point =
-                if (t <= 0.815f) {
-                    val local = t / 0.815f
-                    Offset(
-                        x = 24f + local * 286f,
-                        y = 63f - local * 21f - sin(local * PI.toFloat()) * 2f,
-                    )
-                } else {
-                    val local = (t - 0.815f) / 0.185f
-                    val inverse = 1f - local
-                    Offset(
-                        x = inverse * inverse * 310f + 2f * inverse * local * 342f + local * local * 366f,
-                        y = inverse * inverse * 42f + 2f * inverse * local * 39f + local * local * 14f,
-                    )
-                }
+            // Keep the seek path almost horizontal: a slight diagonal with several
+            // broad, organic bends, rather than a progress line that climbs steeply.
+            val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.72f)
+            val broadBend =
+                sin(t * PI.toFloat() * 4.2f - 0.15f) * 3.1f +
+                    sin(t * PI.toFloat() * 7.6f + 0.65f) * 1.15f
+            val point = Offset(
+                x = 24f + t * 342f,
+                y = 49f - t * 7f + broadBend * envelope,
+            )
             return Offset(point.x * scaleX, point.y * scaleY)
         }
 
@@ -455,7 +450,7 @@ internal fun ZunoWaveSeekBar(
             val normalX = -dy / length
             val normalY = dx / length
             val envelope = sin(PI.toFloat() * t).coerceAtLeast(0f).pow(0.42f)
-            val displacement = sin(t * 85f - phase) * amplitude * envelope * scaleY
+            val displacement = sin(t * 42f - phase) * amplitude * envelope * scaleY
             return Offset(base.x + normalX * displacement, base.y + normalY * displacement)
         }
 
@@ -472,7 +467,7 @@ internal fun ZunoWaveSeekBar(
 
         drawPath(
             path = buildPath(1f),
-            color = Color.White.copy(alpha = 0.18f),
+            color = inactiveColor.copy(alpha = 0.18f),
             style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round),
         )
         if (safeValue > 0f) {
