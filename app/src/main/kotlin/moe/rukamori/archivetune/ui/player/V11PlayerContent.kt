@@ -730,7 +730,7 @@ private fun V11AlternativePlayerContent(
         val artworkLimit = if (landscape) {
             maxHeight * 0.52f
         } else {
-            maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.92f else 0.80f
+            maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.88f else 0.80f
         }
         val artworkSize = minOf(
             artworkLimit,
