@@ -507,18 +507,34 @@ fun V11PlayerContent(
         )
     }
     val transport: @Composable (Dp) -> Unit = { height ->
-        V11TransportGroup(
-            isPlaying = isPlaying,
-            isBuffering = isBuffering,
-            isEnded = isEnded,
-            canSkipPrevious = canSkipPrevious,
-            canSkipNext = canSkipNext,
-            palette = displayPalette,
-            height = height,
-            onPrevious = onPrevious,
-            onPlayPause = onPlayPause,
-            onNext = onNext,
-        )
+        if (selectedLayout == V11PlayerLayout.ORIGINAL || selectedLayout == V11PlayerLayout.COLOR_FLOW) {
+            V11TransportGroup(
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                isEnded = isEnded,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
+                palette = displayPalette,
+                height = height,
+                onPrevious = onPrevious,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+            )
+        } else {
+            V11ReferenceTransportGroup(
+                layout = selectedLayout,
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                isEnded = isEnded,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
+                palette = displayPalette,
+                height = height,
+                onPrevious = onPrevious,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+            )
+        }
     }
     val details: @Composable (compact: Boolean, wide: Boolean) -> Unit = { compact, wide ->
         lyricsPreview()
@@ -2206,6 +2222,148 @@ private fun V11MorphButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             content()
+        }
+    }
+}
+
+@Composable
+private fun V11ReferenceTransportGroup(
+    layout: V11PlayerLayout,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    isEnded: Boolean,
+    canSkipPrevious: Boolean,
+    canSkipNext: Boolean,
+    palette: V11Palette,
+    height: Dp,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val mono = layout == V11PlayerLayout.MONO_ARC
+    val soft = layout == V11PlayerLayout.SOFT_NEUMORPHIC
+    val sideSize = maxOf(height * 0.78f, 48.dp)
+    val playSize = maxOf(height * 1.12f, 72.dp)
+    val sideColor = when {
+        mono -> Color.Transparent
+        soft -> Color(0xFFE9DFC9)
+        else -> Color.Transparent
+    }
+    val playColor = when {
+        mono -> Color(0xFF222222)
+        soft -> Color(0xFFE5D5B6)
+        else -> Color(0xFFD95B68)
+    }
+    val sideContent = when {
+        soft -> Color(0xFF6F5D3B)
+        mono -> Color(0xFF171717)
+        else -> palette.onField
+    }
+    val playContent = when {
+        mono -> Color.White
+        soft -> Color(0xFF6A5734)
+        else -> Color.White
+    }
+    val borderColor = when {
+        soft -> Color.White.copy(alpha = 0.78f)
+        mono -> Color.Transparent
+        else -> palette.accent.copy(alpha = 0.24f)
+    }
+    val elevation = if (soft) 10.dp else if (mono) 0.dp else 5.dp
+    val playElevation = if (soft) 15.dp else if (mono) 9.dp else 13.dp
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (mono) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .height(54.dp),
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.72f)),
+            ) {}
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(if (mono) 8.dp else 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                onClick = onPrevious,
+                enabled = canSkipPrevious,
+                modifier = Modifier.size(sideSize),
+                shape = CircleShape,
+                color = sideColor,
+                contentColor = sideContent,
+                border = if (borderColor == Color.Transparent) null else BorderStroke(1.dp, borderColor),
+                shadowElevation = elevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.skip_previous),
+                        contentDescription = stringResource(R.string.player_previous),
+                        modifier = Modifier.size(sideSize * 0.42f),
+                    )
+                }
+            }
+            Surface(
+                onClick = onPlayPause,
+                modifier = Modifier
+                    .size(playSize)
+                    .semantics {
+                        stateDescription = stringResource(
+                            if (isPlaying) R.string.player_state_playing else R.string.player_state_paused,
+                        )
+                    },
+                shape = CircleShape,
+                color = playColor,
+                contentColor = playContent,
+                border = BorderStroke(1.dp, borderColor.copy(alpha = if (soft) 0.95f else 0.5f)),
+                shadowElevation = playElevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isBuffering) {
+                        LoadingIndicator(
+                            color = playContent,
+                            modifier = Modifier.size(playSize * 0.40f),
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(
+                                when {
+                                    isEnded -> R.drawable.replay
+                                    isPlaying -> R.drawable.pause
+                                    else -> R.drawable.play
+                                },
+                            ),
+                            contentDescription = stringResource(
+                                if (isPlaying) R.string.player_pause else R.string.play,
+                            ),
+                            modifier = Modifier.size(playSize * 0.42f),
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = onNext,
+                enabled = canSkipNext,
+                modifier = Modifier.size(sideSize),
+                shape = CircleShape,
+                color = sideColor,
+                contentColor = sideContent,
+                border = if (borderColor == Color.Transparent) null else BorderStroke(1.dp, borderColor),
+                shadowElevation = elevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.skip_next),
+                        contentDescription = stringResource(R.string.next),
+                        modifier = Modifier.size(sideSize * 0.42f),
+                    )
+                }
+            }
         }
     }
 }
