@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 180
-        versionName = "16.0.38" // ZUNO premium V11 player layouts
+        versionCode = 181
+        versionName = "16.0.39" // ZUNO reference-inspired player redesign
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
