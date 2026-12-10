@@ -289,11 +289,12 @@ fun V11PlayerContent(
                 )
             V11PlayerLayout.MONO_ARC ->
                 V11Palette(
-                    field = Color(0xFF15191F),
-                    onField = Color(0xFFF3F5F7),
-                    accent = Color(0xFFE4E8ED),
-                    onAccent = Color(0xFF171B20),
-                    ambient = Color(0xFF343B45),
+                    // Reference-inspired soft graphite canvas with ink typography.
+                    field = Color(0xFFA8A8A8),
+                    onField = Color(0xFF171717),
+                    accent = Color(0xFF242424),
+                    onAccent = Color.White,
+                    ambient = Color(0xFFE4E4E4),
                 )
             V11PlayerLayout.LIQUID_WAVE ->
                 V11Palette(
@@ -710,14 +711,18 @@ private fun V11AlternativePlayerContent(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrow = maxWidth < 360.dp
-        val artworkLimit = if (landscape) maxHeight * 0.52f else maxWidth * 0.72f
+        val artworkLimit = if (landscape) {
+            maxHeight * 0.52f
+        } else {
+            maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.92f else 0.80f
+        }
         val artworkSize = minOf(
             artworkLimit,
             when (layout) {
                 V11PlayerLayout.COLOR_FLOW -> 286.dp
-                V11PlayerLayout.SOFT_NEUMORPHIC -> 252.dp
-                V11PlayerLayout.MONO_ARC -> 286.dp
-                V11PlayerLayout.LIQUID_WAVE -> 284.dp
+                V11PlayerLayout.SOFT_NEUMORPHIC -> 286.dp
+                V11PlayerLayout.MONO_ARC -> 340.dp
+                V11PlayerLayout.LIQUID_WAVE -> 300.dp
                 V11PlayerLayout.ORIGINAL -> 258.dp
             },
         ).coerceAtLeast(164.dp)
@@ -742,6 +747,9 @@ private fun V11AlternativePlayerContent(
                     ),
                 ),
         ) {
+            if (layout == V11PlayerLayout.SOFT_NEUMORPHIC) {
+                V11ContourBackdrop(palette)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -850,7 +858,7 @@ private fun V11AlternativePlayerContent(
                                     ))
                                     V11SquareArtworkControl(
                                         artworkUrl = artworkUrl,
-                                        size = minOf(artworkSize * 0.88f, 224.dp),
+                                        size = minOf(artworkSize * 0.90f, 258.dp),
                                         palette = palette,
                                         isPlaying = isPlaying,
                                         onPlayPause = onPlayPause,
@@ -884,10 +892,11 @@ private fun V11AlternativePlayerContent(
                         }
 
                         V11PlayerLayout.MONO_ARC -> {
-                            V11AlternativeStyleTag(layoutTitle, palette)
-                            V11AlternativeMetadataPanel(palette) {
-                                metadata(true)
-                            }
+                            // Large vinyl-like artwork and open circular seek arc,
+                            // matching the supplied monochrome reference.
+                            Spacer(Modifier.height(2.dp))
+                            metadata(true)
+                            Spacer(Modifier.height(10.dp))
                             V11CircularArtworkProgress(
                                 artworkUrl = artworkUrl,
                                 progress = progress,
@@ -901,32 +910,27 @@ private fun V11AlternativePlayerContent(
                                 onSeekFinished = onSeekFinished,
                             )
                             V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
-                            V11AlternativeMetadataPanel(palette) {
-                                softSeekSection()
-                                Spacer(Modifier.height(10.dp))
-                                transport(if (narrow) 58.dp else 68.dp)
-                            }
+                            Spacer(Modifier.height(8.dp))
+                            transport(if (narrow) 58.dp else 66.dp)
                             V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
 
                         V11PlayerLayout.LIQUID_WAVE -> {
-                            V11AlternativeStyleTag(layoutTitle, palette)
+                            // Airy white canvas, generous cover and a fine coral wave.
+                            metadata(true)
+                            Spacer(Modifier.height(18.dp))
                             V11SquareArtworkControl(
                                 artworkUrl = artworkUrl,
                                 size = artworkSize,
                                 palette = palette,
                                 isPlaying = isPlaying,
                                 onPlayPause = onPlayPause,
-                                cornerRadius = 34.dp,
+                                cornerRadius = 30.dp,
                             )
-                            V11AlternativeMetadataPanel(palette) {
-                                metadata(true)
-                                Spacer(Modifier.height(12.dp))
-                                alternativeWaveSeekSection()
-                            }
-                            V11AlternativeMetadataPanel(palette) {
-                                transport(if (narrow) 58.dp else 68.dp)
-                            }
+                            Spacer(Modifier.height(8.dp))
+                            alternativeWaveSeekSection()
+                            Spacer(Modifier.height(4.dp))
+                            transport(if (narrow) 58.dp else 66.dp)
                             V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
 
@@ -936,6 +940,35 @@ private fun V11AlternativePlayerContent(
                     toolbar(narrow)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun V11ContourBackdrop(palette: V11Palette) {
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = Stroke(width = 1.dp.toPx())
+        // Fine, flowing topographic contours stay subtle behind the cream player card.
+        for (index in 0..10) {
+            val inset = index * 17.dp.toPx()
+            drawOval(
+                color = palette.onField.copy(alpha = 0.075f - index * 0.0035f),
+                topLeft = Offset(-size.width * 0.36f + inset, -size.height * 0.20f + inset * 0.46f),
+                size = Size(
+                    (size.width * 1.72f - inset * 0.48f).coerceAtLeast(1f),
+                    (size.height * 0.78f - inset * 0.34f).coerceAtLeast(1f),
+                ),
+                style = stroke,
+            )
+        }
+        for (index in 0..7) {
+            val inset = index * 20.dp.toPx()
+            drawOval(
+                color = palette.onField.copy(alpha = 0.055f - index * 0.003f),
+                topLeft = Offset(size.width * 0.58f + inset * 0.12f, size.height * 0.43f + inset * 0.18f),
+                size = Size(size.width * 0.72f - inset * 0.20f, size.height * 0.66f - inset * 0.30f),
+                style = stroke,
+            )
         }
     }
 }
