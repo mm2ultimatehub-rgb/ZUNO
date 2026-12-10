@@ -842,11 +842,11 @@ private fun V11AlternativePlayerContent(
                                     verticalArrangement = Arrangement.spacedBy(15.dp),
                                 ) {
                                     V11AlternativeStyleTag(layoutTitle, palette.copy(
-                                        field = Color(0xFFF2E7D0),
-                                        onField = Color(0xFF6F5C3C),
-                                        accent = Color(0xFFB58D51),
-                                        onAccent = Color.White,
-                                        ambient = Color(0xFFE2CFAB),
+                                        field = Color(0xFFF0E7D6),
+                                        onField = Color(0xFF66573E),
+                                        accent = Color(0xFFB58D52),
+                                        onAccent = Color(0xFFFFF9ED),
+                                        ambient = Color(0xFFDDCFB4),
                                     ))
                                     V11SquareArtworkControl(
                                         artworkUrl = artworkUrl,
