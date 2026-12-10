@@ -592,4 +592,18 @@
     <string name="zuno_home_tagline">Seslerden oluşan küçük bir evren</string>
     <string name="updates_status_newer_build_title">Yüklü sürümün daha yeni</string>
     <string name="updates_status_newer_build_desc">Bu sürüm, yayımlanan en son resmî sürümden daha yeni. Zaten daha yeni bir yapıyı kullanıyorsun; güncelleme gerekmiyor.</string>
+
+    <string name="v11_layout_picker_title">Çalma görünümünü seç</string>
+    <string name="v11_layout_picker_description">Bir görünüm seç. Tercihin bu cihazda kaydedilir.</string>
+    <string name="v11_layout_original">ZUNO Original</string>
+    <string name="v11_layout_original_desc">Organik albüm kapağı, kavisli şarkı sözleri ve özel dalga çubuğu.</string>
+    <string name="v11_layout_color_flow">Color Flow</string>
+    <string name="v11_layout_color_flow_desc">Albüm kapağını merkeze alan renkler ve dairesel ilerleme halkası.</string>
+    <string name="v11_layout_soft_neumorphic">Soft Neumorphism</string>
+    <string name="v11_layout_soft_neumorphic_desc">Sıcak krem yüzeyler, yumuşak derinlik ve kabartmalı kontroller.</string>
+    <string name="v11_layout_mono_arc">Mono Arc</string>
+    <string name="v11_layout_mono_arc_desc">Minimal siyah-beyaz tasarım ve etkileşimli albüm kapağı halkası.</string>
+    <string name="v11_layout_liquid_wave">Liquid Wave</string>
+    <string name="v11_layout_liquid_wave_desc">Akıcı dalga çubuğuna sahip açık renkli, sade tasarım.</string>
+    <string name="v11_layout_selected">Seçili</string>
 </resources>
