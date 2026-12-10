@@ -1491,4 +1491,5 @@
     <string name="v11_layout_liquid_wave">Liquid Wave</string>
     <string name="v11_layout_liquid_wave_desc">Light minimal styling with a flowing wave seek bar.</string>
     <string name="v11_layout_selected">Selected</string>
+    <string name="v11_layout_studio_label">PLAYER STUDIO</string>
 </resources>
