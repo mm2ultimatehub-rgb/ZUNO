@@ -67,6 +67,8 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -135,6 +137,7 @@ import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
 import moe.rukamori.archivetune.constants.V11PlayerLayout
+import moe.rukamori.archivetune.constants.V11PlayerLayoutKey
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.db.entities.LyricsEntity
@@ -454,6 +457,17 @@ fun V11PlayerContent(
             onSliderValueChangeFinished = onSliderValueChangeFinished,
         )
     }
+    val softSeekSection: @Composable () -> Unit = {
+        V11LinearSeekSection(
+            sliderPosition = sliderPosition,
+            position = position,
+            duration = duration,
+            isPlaying = isPlaying,
+            palette = displayPalette,
+            onSliderValueChange = onSliderValueChange,
+            onSliderValueChangeFinished = onSliderValueChangeFinished,
+        )
+    }
     val metadata: @Composable (Boolean) -> Unit = { centered ->
         V11Metadata(
             frame = frame,
@@ -621,6 +635,7 @@ fun V11PlayerContent(
             header = header,
             lyricsPreview = lyricsPreview,
             seekSection = seekSection,
+            softSeekSection = softSeekSection,
             metadata = metadata,
             transport = transport,
             toolbar = toolbar,
@@ -648,6 +663,7 @@ private fun V11Header(
     queueTitle: String?,
     palette: V11Palette,
     onCollapseClick: () -> Unit,
+    onLayoutClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
     val iconColors = IconButtonDefaults.iconButtonColors(contentColor = palette.onField)
@@ -705,6 +721,19 @@ private fun V11Header(
             color = palette.onField.copy(alpha = 0.075f),
             border = iconSurfaceBorder,
         ) {
+            IconButton(
+                onClick = onLayoutClick,
+                colors = iconColors,
+                modifier = Modifier.size(42.dp),
+            ) {
+                V11LayoutPickerGlyph(tint = palette.onField)
+            }
+        }
+        Surface(
+            shape = CircleShape,
+            color = palette.onField.copy(alpha = 0.075f),
+            border = iconSurfaceBorder,
+        ) {
             IconButton(onClick = onMenuClick, colors = iconColors) {
                 Icon(
                     painter = painterResource(R.drawable.more_vert),
@@ -712,6 +741,35 @@ private fun V11Header(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun V11LayoutPickerGlyph(tint: Color) {
+    Canvas(Modifier.size(24.dp)) {
+        val unit = size.width / 24f
+        val stroke = Stroke(width = 1.75.dp.toPx())
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(3f * unit, 3f * unit),
+            size = Size(18f * unit, 7f * unit),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f * unit),
+            style = stroke,
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(3f * unit, 14f * unit),
+            size = Size(9f * unit, 7f * unit),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f * unit),
+            style = stroke,
+        )
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(16f * unit, 14f * unit),
+            size = Size(5f * unit, 7f * unit),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(1f * unit),
+            style = stroke,
+        )
     }
 }
 
@@ -948,6 +1006,7 @@ private fun V11Metadata(
     onTitleLongClick: () -> Unit,
     onArtistClick: (String) -> Unit,
     onArtistLongClick: () -> Unit,
+    centered: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -957,6 +1016,9 @@ private fun V11Metadata(
             1 -> MaterialTheme.typography.headlineMedium
             else -> MaterialTheme.typography.displaySmall
         }
+    val alignedTitleStyle = titleStyle.copy(
+        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+    )
     AnimatedContent(
         targetState = frame,
         contentKey = { it.key.id },
@@ -974,12 +1036,15 @@ private fun V11Metadata(
         modifier = Modifier.fillMaxWidth(),
     ) { shown ->
         val mediaMetadata = shown.metadata
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        ) {
             PlayerTitleText(
                 title = mediaMetadata.title,
                 explicit = mediaMetadata.explicit,
                 color = palette.onField,
-                style = titleStyle,
+                style = alignedTitleStyle,
                 fontWeight = FontWeight.Bold,
                 modifier =
                     Modifier
@@ -997,7 +1062,10 @@ private fun V11Metadata(
                 artists = mediaMetadata.artists,
                 onArtistClick = onArtistClick,
                 onLongClick = onArtistLongClick,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                ),
                 color = palette.onField.copy(alpha = 0.68f),
                 modifier = Modifier.fillMaxWidth().basicMarquee(),
             )
@@ -1065,6 +1133,59 @@ private fun V11SeekSection(
                 fontWeight = FontWeight.Bold,
                 color = palette.onField.copy(alpha = 0.78f),
                 maxLines = 1,
+            )
+        }
+    }
+}
+
+
+@Composable
+private fun V11LinearSeekSection(
+    sliderPosition: Long?,
+    position: Long,
+    duration: Long,
+    isPlaying: Boolean,
+    palette: V11Palette,
+    onSliderValueChange: (Long) -> Unit,
+    onSliderValueChangeFinished: () -> Unit,
+) {
+    val knownDuration = duration > 0L
+    val (smoothFraction, displayedPosition) =
+        rememberSmoothProgress(
+            isPlayingProvider = { isPlaying },
+            currentPositionProvider = { sliderPosition ?: position },
+            totalDuration = duration.coerceAtLeast(0L),
+        )
+    val current = sliderPosition ?: displayedPosition.value
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Slider(
+            value = smoothFraction.value.coerceIn(0f, 1f),
+            onValueChange = { fraction ->
+                if (knownDuration) onSliderValueChange((fraction * duration).toLong())
+            },
+            onValueChangeFinished = onSliderValueChangeFinished,
+            enabled = knownDuration,
+            colors = SliderDefaults.colors(
+                thumbColor = palette.accent,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.onField.copy(alpha = 0.20f),
+                disabledThumbColor = palette.onField.copy(alpha = 0.30f),
+                disabledActiveTrackColor = palette.onField.copy(alpha = 0.20f),
+            ),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (knownDuration) makeTimeString(current) else "--:--",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.onField.copy(alpha = 0.78f),
+            )
+            Text(
+                text = if (knownDuration) makeTimeString(duration) else "--:--",
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.onField.copy(alpha = 0.78f),
             )
         }
     }
