@@ -259,6 +259,7 @@ private fun V11LayoutMiniPreview(
     }
     val foreground = when (layout) {
         V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFF66573E)
+        V11PlayerLayout.MONO_ARC -> Color(0xFF171717)
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFF25272B)
         else -> Color(0xFFF4F7F8)
     }
