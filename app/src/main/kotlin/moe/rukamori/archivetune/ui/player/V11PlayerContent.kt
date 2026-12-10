@@ -289,11 +289,12 @@ fun V11PlayerContent(
                 )
             V11PlayerLayout.MONO_ARC ->
                 V11Palette(
-                    field = Color(0xFF15191F),
-                    onField = Color(0xFFF3F5F7),
-                    accent = Color(0xFFE4E8ED),
-                    onAccent = Color(0xFF171B20),
-                    ambient = Color(0xFF343B45),
+                    // Reference-inspired soft graphite canvas with ink typography.
+                    field = Color(0xFFA8A8A8),
+                    onField = Color(0xFF171717),
+                    accent = Color(0xFF242424),
+                    onAccent = Color.White,
+                    ambient = Color(0xFFE4E4E4),
                 )
             V11PlayerLayout.LIQUID_WAVE ->
                 V11Palette(
@@ -506,18 +507,34 @@ fun V11PlayerContent(
         )
     }
     val transport: @Composable (Dp) -> Unit = { height ->
-        V11TransportGroup(
-            isPlaying = isPlaying,
-            isBuffering = isBuffering,
-            isEnded = isEnded,
-            canSkipPrevious = canSkipPrevious,
-            canSkipNext = canSkipNext,
-            palette = displayPalette,
-            height = height,
-            onPrevious = onPrevious,
-            onPlayPause = onPlayPause,
-            onNext = onNext,
-        )
+        if (selectedLayout == V11PlayerLayout.ORIGINAL || selectedLayout == V11PlayerLayout.COLOR_FLOW) {
+            V11TransportGroup(
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                isEnded = isEnded,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
+                palette = displayPalette,
+                height = height,
+                onPrevious = onPrevious,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+            )
+        } else {
+            V11ReferenceTransportGroup(
+                layout = selectedLayout,
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                isEnded = isEnded,
+                canSkipPrevious = canSkipPrevious,
+                canSkipNext = canSkipNext,
+                palette = displayPalette,
+                height = height,
+                onPrevious = onPrevious,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+            )
+        }
     }
     val details: @Composable (compact: Boolean, wide: Boolean) -> Unit = { compact, wide ->
         lyricsPreview()
@@ -710,14 +727,18 @@ private fun V11AlternativePlayerContent(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrow = maxWidth < 360.dp
-        val artworkLimit = if (landscape) maxHeight * 0.52f else maxWidth * 0.72f
+        val artworkLimit = if (landscape) {
+            maxHeight * 0.52f
+        } else {
+            maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.88f else 0.80f
+        }
         val artworkSize = minOf(
             artworkLimit,
             when (layout) {
                 V11PlayerLayout.COLOR_FLOW -> 286.dp
-                V11PlayerLayout.SOFT_NEUMORPHIC -> 252.dp
-                V11PlayerLayout.MONO_ARC -> 286.dp
-                V11PlayerLayout.LIQUID_WAVE -> 284.dp
+                V11PlayerLayout.SOFT_NEUMORPHIC -> 286.dp
+                V11PlayerLayout.MONO_ARC -> 340.dp
+                V11PlayerLayout.LIQUID_WAVE -> 300.dp
                 V11PlayerLayout.ORIGINAL -> 258.dp
             },
         ).coerceAtLeast(164.dp)
@@ -742,6 +763,9 @@ private fun V11AlternativePlayerContent(
                     ),
                 ),
         ) {
+            if (layout == V11PlayerLayout.SOFT_NEUMORPHIC) {
+                V11ContourBackdrop(palette)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -850,7 +874,7 @@ private fun V11AlternativePlayerContent(
                                     ))
                                     V11SquareArtworkControl(
                                         artworkUrl = artworkUrl,
-                                        size = minOf(artworkSize * 0.88f, 224.dp),
+                                        size = minOf(artworkSize * 0.90f, 258.dp),
                                         palette = palette,
                                         isPlaying = isPlaying,
                                         onPlayPause = onPlayPause,
@@ -884,10 +908,11 @@ private fun V11AlternativePlayerContent(
                         }
 
                         V11PlayerLayout.MONO_ARC -> {
-                            V11AlternativeStyleTag(layoutTitle, palette)
-                            V11AlternativeMetadataPanel(palette) {
-                                metadata(true)
-                            }
+                            // Large vinyl-like artwork and open circular seek arc,
+                            // matching the supplied monochrome reference.
+                            Spacer(Modifier.height(2.dp))
+                            metadata(true)
+                            Spacer(Modifier.height(10.dp))
                             V11CircularArtworkProgress(
                                 artworkUrl = artworkUrl,
                                 progress = progress,
@@ -901,32 +926,27 @@ private fun V11AlternativePlayerContent(
                                 onSeekFinished = onSeekFinished,
                             )
                             V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
-                            V11AlternativeMetadataPanel(palette) {
-                                softSeekSection()
-                                Spacer(Modifier.height(10.dp))
-                                transport(if (narrow) 58.dp else 68.dp)
-                            }
+                            Spacer(Modifier.height(8.dp))
+                            transport(if (narrow) 58.dp else 66.dp)
                             V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
 
                         V11PlayerLayout.LIQUID_WAVE -> {
-                            V11AlternativeStyleTag(layoutTitle, palette)
+                            // Airy white canvas, generous cover and a fine coral wave.
+                            metadata(true)
+                            Spacer(Modifier.height(18.dp))
                             V11SquareArtworkControl(
                                 artworkUrl = artworkUrl,
                                 size = artworkSize,
                                 palette = palette,
                                 isPlaying = isPlaying,
                                 onPlayPause = onPlayPause,
-                                cornerRadius = 34.dp,
+                                cornerRadius = 30.dp,
                             )
-                            V11AlternativeMetadataPanel(palette) {
-                                metadata(true)
-                                Spacer(Modifier.height(12.dp))
-                                alternativeWaveSeekSection()
-                            }
-                            V11AlternativeMetadataPanel(palette) {
-                                transport(if (narrow) 58.dp else 68.dp)
-                            }
+                            Spacer(Modifier.height(8.dp))
+                            alternativeWaveSeekSection()
+                            Spacer(Modifier.height(4.dp))
+                            transport(if (narrow) 58.dp else 66.dp)
                             V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
 
@@ -936,6 +956,35 @@ private fun V11AlternativePlayerContent(
                     toolbar(narrow)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun V11ContourBackdrop(palette: V11Palette) {
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = Stroke(width = 1.dp.toPx())
+        // Fine, flowing topographic contours stay subtle behind the cream player card.
+        for (index in 0..10) {
+            val inset = index * 17.dp.toPx()
+            drawOval(
+                color = palette.onField.copy(alpha = 0.075f - index * 0.0035f),
+                topLeft = Offset(-size.width * 0.36f + inset, -size.height * 0.20f + inset * 0.46f),
+                size = Size(
+                    (size.width * 1.72f - inset * 0.48f).coerceAtLeast(1f),
+                    (size.height * 0.78f - inset * 0.34f).coerceAtLeast(1f),
+                ),
+                style = stroke,
+            )
+        }
+        for (index in 0..7) {
+            val inset = index * 20.dp.toPx()
+            drawOval(
+                color = palette.onField.copy(alpha = 0.055f - index * 0.003f),
+                topLeft = Offset(size.width * 0.58f + inset * 0.12f, size.height * 0.43f + inset * 0.18f),
+                size = Size(size.width * 0.72f - inset * 0.20f, size.height * 0.66f - inset * 0.30f),
+                style = stroke,
+            )
         }
     }
 }
@@ -2173,6 +2222,149 @@ private fun V11MorphButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             content()
+        }
+    }
+}
+
+@Composable
+private fun V11ReferenceTransportGroup(
+    layout: V11PlayerLayout,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    isEnded: Boolean,
+    canSkipPrevious: Boolean,
+    canSkipNext: Boolean,
+    palette: V11Palette,
+    height: Dp,
+    onPrevious: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+) {
+    val mono = layout == V11PlayerLayout.MONO_ARC
+    val soft = layout == V11PlayerLayout.SOFT_NEUMORPHIC
+    val sideSize = maxOf(height * 0.78f, 48.dp)
+    val playSize = maxOf(height * 1.12f, 72.dp)
+    val sideColor = when {
+        mono -> Color.Transparent
+        soft -> Color(0xFFE9DFC9)
+        else -> Color.Transparent
+    }
+    val playColor = when {
+        mono -> Color(0xFF222222)
+        soft -> Color(0xFFE5D5B6)
+        else -> Color(0xFFD95B68)
+    }
+    val sideContent = when {
+        soft -> Color(0xFF6F5D3B)
+        mono -> Color(0xFF171717)
+        else -> palette.onField
+    }
+    val playContent = when {
+        mono -> Color.White
+        soft -> Color(0xFF6A5734)
+        else -> Color.White
+    }
+    val borderColor = when {
+        soft -> Color.White.copy(alpha = 0.78f)
+        mono -> Color.Transparent
+        else -> palette.accent.copy(alpha = 0.24f)
+    }
+    val elevation = if (soft) 10.dp else if (mono) 0.dp else 5.dp
+    val playElevation = if (soft) 15.dp else if (mono) 9.dp else 13.dp
+    val playStateLabel = stringResource(
+        if (isPlaying) R.string.player_state_playing else R.string.player_state_paused,
+    )
+
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (mono) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth(0.82f)
+                    .height(54.dp),
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.88f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.72f)),
+            ) {}
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(if (mono) 8.dp else 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                onClick = onPrevious,
+                enabled = canSkipPrevious,
+                modifier = Modifier.size(sideSize),
+                shape = CircleShape,
+                color = sideColor,
+                contentColor = sideContent,
+                border = if (borderColor == Color.Transparent) null else BorderStroke(1.dp, borderColor),
+                shadowElevation = elevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.skip_previous),
+                        contentDescription = stringResource(R.string.player_previous),
+                        modifier = Modifier.size(sideSize * 0.42f),
+                    )
+                }
+            }
+            Surface(
+                onClick = onPlayPause,
+                modifier = Modifier
+                    .size(playSize)
+                    .semantics {
+                        stateDescription = playStateLabel
+                    },
+                shape = CircleShape,
+                color = playColor,
+                contentColor = playContent,
+                border = BorderStroke(1.dp, borderColor.copy(alpha = if (soft) 0.95f else 0.5f)),
+                shadowElevation = playElevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isBuffering) {
+                        LoadingIndicator(
+                            color = playContent,
+                            modifier = Modifier.size(playSize * 0.40f),
+                        )
+                    } else {
+                        Icon(
+                            painter = painterResource(
+                                when {
+                                    isEnded -> R.drawable.replay
+                                    isPlaying -> R.drawable.pause
+                                    else -> R.drawable.play
+                                },
+                            ),
+                            contentDescription = stringResource(
+                                if (isPlaying) R.string.player_pause else R.string.play,
+                            ),
+                            modifier = Modifier.size(playSize * 0.42f),
+                        )
+                    }
+                }
+            }
+            Surface(
+                onClick = onNext,
+                enabled = canSkipNext,
+                modifier = Modifier.size(sideSize),
+                shape = CircleShape,
+                color = sideColor,
+                contentColor = sideContent,
+                border = if (borderColor == Color.Transparent) null else BorderStroke(1.dp, borderColor),
+                shadowElevation = elevation,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.skip_next),
+                        contentDescription = stringResource(R.string.next),
+                        modifier = Modifier.size(sideSize * 0.42f),
+                    )
+                }
+            }
         }
     }
 }
