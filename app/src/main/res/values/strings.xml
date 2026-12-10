@@ -1477,4 +1477,18 @@
     <string name="send_to_zuno_music">Open in ZUNO Music</string>
     <string name="zuno_music_app_not_installed">ZUNO Music is not installed.</string>
     <string name="zuno_home_tagline">A little universe of sound</string>
+
+    <string name="v11_layout_picker_title">Choose player look</string>
+    <string name="v11_layout_picker_description">Choose a layout. Your choice is saved on this device.</string>
+    <string name="v11_layout_original">ZUNO Original</string>
+    <string name="v11_layout_original_desc">Organic artwork, curved lyrics and the signature wave seek bar.</string>
+    <string name="v11_layout_color_flow">Color Flow</string>
+    <string name="v11_layout_color_flow_desc">Artwork-centered colors with a circular progress ring.</string>
+    <string name="v11_layout_soft_neumorphic">Soft Neumorphism</string>
+    <string name="v11_layout_soft_neumorphic_desc">Warm cream surfaces, gentle depth and raised controls.</string>
+    <string name="v11_layout_mono_arc">Mono Arc</string>
+    <string name="v11_layout_mono_arc_desc">Minimal monochrome styling and an interactive album-art arc.</string>
+    <string name="v11_layout_liquid_wave">Liquid Wave</string>
+    <string name="v11_layout_liquid_wave_desc">Light minimal styling with a flowing wave seek bar.</string>
+    <string name="v11_layout_selected">Selected</string>
 </resources>
