@@ -34,6 +34,7 @@ val GridItemsSizeKey = stringPreferencesKey("gridItemSize")
 val SliderStyleKey = stringPreferencesKey("sliderStyle")
 val SwipeToSongKey = booleanPreferencesKey("SwipeToSong")
 val PlayerDesignStyleKey = stringPreferencesKey("playerDesignStyle")
+val V11PlayerLayoutKey = stringPreferencesKey("v11PlayerLayout")
 val ShowPlayerVolumeBarKey = booleanPreferencesKey("showPlayerVolumeBar")
 val HidePlayerThumbnailKey = booleanPreferencesKey("hidePlayerThumbnail")
 val ArchiveTuneCanvasKey = booleanPreferencesKey("archiveTuneCanvas")
@@ -699,6 +700,15 @@ enum class PlayerDesignStyle {
     V9,
     V10,
     V11,
+}
+
+/** Independent visual presets shown inside the V11 player. */
+enum class V11PlayerLayout {
+    ORIGINAL,
+    COLOR_FLOW,
+    SOFT_NEUMORPHIC,
+    MONO_ARC,
+    LIQUID_WAVE,
 }
 
 enum class PlayerBackgroundStyle {
