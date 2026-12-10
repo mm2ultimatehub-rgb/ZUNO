@@ -212,7 +212,7 @@ private fun V11PlayerLayoutOption(
         ) {
             V11LayoutMiniPreview(
                 layout,
-                Modifier.size(width = 82.dp, height = 76.dp),
+                Modifier.size(width = 82.dp, height = 92.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -251,94 +251,177 @@ private fun V11LayoutMiniPreview(
     modifier: Modifier = Modifier,
 ) {
     val background = when (layout) {
-        V11PlayerLayout.ORIGINAL -> Color(0xFF494019)
-        V11PlayerLayout.COLOR_FLOW -> Color(0xFF315A55)
-        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFE6D3A8)
-        V11PlayerLayout.MONO_ARC -> Color(0xFFB7B7B7)
-        V11PlayerLayout.LIQUID_WAVE -> Color(0xFFF6F6F6)
+        V11PlayerLayout.ORIGINAL -> Color(0xFF182323)
+        V11PlayerLayout.COLOR_FLOW -> Color(0xFF153B3B)
+        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFF0E7D6)
+        V11PlayerLayout.MONO_ARC -> Color(0xFF15191F)
+        V11PlayerLayout.LIQUID_WAVE -> Color(0xFFF6F4F2)
     }
     val foreground = when (layout) {
-        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFF7D693E)
-        V11PlayerLayout.MONO_ARC -> Color(0xFF292929)
-        V11PlayerLayout.LIQUID_WAVE -> Color(0xFF303238)
-        else -> Color.White
+        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFF66573E)
+        V11PlayerLayout.LIQUID_WAVE -> Color(0xFF25272B)
+        else -> Color(0xFFF4F7F8)
     }
     val accent = when (layout) {
-        V11PlayerLayout.COLOR_FLOW -> Color(0xFFE7B77B)
-        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFB99A61)
-        V11PlayerLayout.MONO_ARC -> Color(0xFF333333)
-        V11PlayerLayout.LIQUID_WAVE -> Color(0xFFE85B65)
-        V11PlayerLayout.ORIGINAL -> Color(0xFFD9D2A7)
+        V11PlayerLayout.ORIGINAL -> Color(0xFF9CC7B6)
+        V11PlayerLayout.COLOR_FLOW -> Color(0xFFFFC78C)
+        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFB58D52)
+        V11PlayerLayout.MONO_ARC -> Color(0xFFE4E8ED)
+        V11PlayerLayout.LIQUID_WAVE -> Color(0xFFD95B68)
     }
-    Canvas(
-        modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        background,
-                        accent.copy(alpha = 0.74f),
-                        background,
-                    ),
-                ),
-            ),
-    ) {
+    val secondary = when (layout) {
+        V11PlayerLayout.ORIGINAL -> Color(0xFF38564D)
+        V11PlayerLayout.COLOR_FLOW -> Color(0xFF267B75)
+        V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFE4D8BD)
+        V11PlayerLayout.MONO_ARC -> Color(0xFF343B45)
+        V11PlayerLayout.LIQUID_WAVE -> Color(0xFFE9DCDD)
+    }
+    Canvas(modifier.clip(RoundedCornerShape(18.dp)).background(background)) {
         drawRoundRect(
-            brush = Brush.linearGradient(
-                listOf(background, accent.copy(alpha = 0.58f), background),
-            ),
+            brush = Brush.linearGradient(listOf(background, secondary, background)),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(18.dp.toPx()),
         )
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.10f),
-            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.07f, size.height * 0.07f),
-            size = androidx.compose.ui.geometry.Size(size.width * 0.86f, size.height * 0.40f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+            color = Color.White.copy(alpha = if (layout == V11PlayerLayout.SOFT_NEUMORPHIC) 0.28f else 0.075f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.07f, size.height * 0.06f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.86f, size.height * 0.88f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(13.dp.toPx()),
         )
-        val cx = size.width * 0.5f
+        drawRoundRect(
+            color = foreground.copy(alpha = 0.52f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.15f, size.height * 0.13f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.34f, size.height * 0.035f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+        )
+        drawCircle(
+            color = accent.copy(alpha = 0.95f),
+            radius = size.minDimension * 0.027f,
+            center = androidx.compose.ui.geometry.Offset(size.width * 0.83f, size.height * 0.15f),
+        )
+        val center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 0.405f)
+        val artRadius = size.minDimension * 0.22f
+        val artTopLeft = androidx.compose.ui.geometry.Offset(center.x - artRadius, center.y - artRadius)
+        val artSize = androidx.compose.ui.geometry.Size(artRadius * 2f, artRadius * 2f)
         when (layout) {
             V11PlayerLayout.ORIGINAL -> {
-                drawCircle(accent.copy(alpha = 0.20f), size.minDimension * 0.36f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.34f))
-                val path = Path().apply {
-                    moveTo(size.width * 0.12f, size.height * 0.72f)
-                    cubicTo(size.width * 0.28f, size.height * 0.66f, size.width * 0.42f, size.height * 0.78f, size.width * 0.58f, size.height * 0.70f)
-                    cubicTo(size.width * 0.74f, size.height * 0.62f, size.width * 0.84f, size.height * 0.72f, size.width * 0.92f, size.height * 0.64f)
+                drawCircle(accent.copy(alpha = 0.16f), artRadius * 1.55f, center)
+                val organic = Path().apply {
+                    moveTo(center.x, center.y - artRadius)
+                    cubicTo(center.x + artRadius * 0.72f, center.y - artRadius * 0.95f, center.x + artRadius * 1.12f, center.y - artRadius * 0.12f, center.x + artRadius * 0.72f, center.y + artRadius * 0.58f)
+                    cubicTo(center.x + artRadius * 0.20f, center.y + artRadius * 1.10f, center.x - artRadius * 0.88f, center.y + artRadius * 0.70f, center.x - artRadius * 0.92f, center.y - artRadius * 0.08f)
+                    cubicTo(center.x - artRadius * 0.90f, center.y - artRadius * 0.68f, center.x - artRadius * 0.36f, center.y - artRadius * 0.98f, center.x, center.y - artRadius)
+                    close()
                 }
-                drawPath(path, foreground.copy(alpha = 0.90f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-                drawLine(foreground.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(size.width * 0.2f, size.height * 0.86f), androidx.compose.ui.geometry.Offset(size.width * 0.8f, size.height * 0.86f), 2.dp.toPx(), cap = StrokeCap.Round)
+                drawPath(organic, Brush.linearGradient(listOf(accent, secondary, background)))
+                drawPath(organic, foreground.copy(alpha = 0.38f), style = Stroke(1.dp.toPx()))
             }
             V11PlayerLayout.COLOR_FLOW -> {
-                drawCircle(accent.copy(alpha = 0.22f), size.minDimension * 0.42f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.38f))
-                drawCircle(foreground.copy(alpha = 0.18f), size.minDimension * 0.31f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.38f), style = Stroke(2.dp.toPx()))
-                drawCircle(foreground, size.minDimension * 0.25f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.38f))
-                drawArc(accent, 135f, 265f, false, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.16f, size.height * 0.07f), size = androidx.compose.ui.geometry.Size(size.width * 0.68f, size.height * 0.62f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(accent, 2.5.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.20f, size.height * 0.56f))
-                drawLine(foreground.copy(alpha = 0.9f), androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.78f), androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * 0.78f), 2.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(accent.copy(alpha = 0.10f), artRadius * 1.72f, center)
+                drawCircle(secondary, artRadius * 1.2f, center)
+                drawCircle(background, artRadius * 0.92f, center)
+                drawCircle(accent.copy(alpha = 0.90f), artRadius * 0.72f, center)
+                drawCircle(foreground.copy(alpha = 0.14f), artRadius * 0.46f, center)
+                drawArc(
+                    color = foreground.copy(alpha = 0.20f),
+                    startAngle = 135f,
+                    sweepAngle = 270f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(center.x - artRadius * 1.48f, center.y - artRadius * 1.48f),
+                    size = androidx.compose.ui.geometry.Size(artRadius * 2.96f, artRadius * 2.96f),
+                    style = Stroke(2.dp.toPx()),
+                )
+                drawArc(
+                    color = accent,
+                    startAngle = 135f,
+                    sweepAngle = 214f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(center.x - artRadius * 1.48f, center.y - artRadius * 1.48f),
+                    size = androidx.compose.ui.geometry.Size(artRadius * 2.96f, artRadius * 2.96f),
+                    style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round),
+                )
             }
             V11PlayerLayout.SOFT_NEUMORPHIC -> {
-                drawRoundRect(Color(0xFFF0E3C2), topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.10f), size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.80f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
-                drawCircle(accent.copy(alpha = 0.20f), size.minDimension * 0.31f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.37f))
-                drawCircle(foreground, size.minDimension * 0.25f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.37f))
-                drawRoundRect(accent, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.25f, size.height * 0.69f), size = androidx.compose.ui.geometry.Size(size.width * 0.50f, 3.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()))
-                drawCircle(foreground, 5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, size.height * 0.82f))
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.62f),
+                    topLeft = androidx.compose.ui.geometry.Offset(artTopLeft.x - 2.dp.toPx(), artTopLeft.y - 2.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(artSize.width + 4.dp.toPx(), artSize.height + 4.dp.toPx()),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()),
+                )
+                drawRoundRect(
+                    brush = Brush.linearGradient(listOf(Color(0xFFD9C49D), Color(0xFFB58D52))),
+                    topLeft = artTopLeft,
+                    size = artSize,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(9.dp.toPx()),
+                )
+                drawCircle(Color.White.copy(alpha = 0.25f), artRadius * 0.28f, center + androidx.compose.ui.geometry.Offset(-artRadius * 0.2f, -artRadius * 0.25f))
             }
             V11PlayerLayout.MONO_ARC -> {
-                drawCircle(foreground.copy(alpha = 0.08f), size.minDimension * 0.33f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.38f))
-                drawCircle(foreground, size.minDimension * 0.25f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.38f))
-                drawArc(foreground.copy(alpha = 0.20f), 135f, 270f, false, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.05f), size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.66f), style = Stroke(2.dp.toPx()))
-                drawArc(accent, 135f, 155f, false, topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f, size.height * 0.05f), size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.66f), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(accent, 2.5.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.19f, size.height * 0.61f))
+                drawCircle(Color.White.copy(alpha = 0.04f), artRadius * 1.55f, center)
+                drawRoundRect(
+                    brush = Brush.linearGradient(listOf(Color(0xFF505B68), Color(0xFF222A33))),
+                    topLeft = artTopLeft,
+                    size = artSize,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(7.dp.toPx()),
+                )
+                drawCircle(Color.White.copy(alpha = 0.17f), artRadius * 0.32f, center + androidx.compose.ui.geometry.Offset(-artRadius * 0.14f, -artRadius * 0.20f))
+                drawArc(
+                    color = foreground.copy(alpha = 0.20f),
+                    startAngle = 135f,
+                    sweepAngle = 270f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(center.x - artRadius * 1.48f, center.y - artRadius * 1.48f),
+                    size = androidx.compose.ui.geometry.Size(artRadius * 2.96f, artRadius * 2.96f),
+                    style = Stroke(2.dp.toPx()),
+                )
+                drawArc(
+                    color = accent,
+                    startAngle = 135f,
+                    sweepAngle = 210f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(center.x - artRadius * 1.48f, center.y - artRadius * 1.48f),
+                    size = androidx.compose.ui.geometry.Size(artRadius * 2.96f, artRadius * 2.96f),
+                    style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round),
+                )
             }
             V11PlayerLayout.LIQUID_WAVE -> {
-                drawCircle(foreground.copy(alpha = 0.10f), size.minDimension * 0.25f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.30f))
-                drawCircle(foreground, size.minDimension * 0.19f, androidx.compose.ui.geometry.Offset(cx, size.height * 0.30f))
-                val wave = Path().apply {
-                    moveTo(size.width * 0.08f, size.height * 0.69f)
-                    cubicTo(size.width * 0.24f, size.height * 0.59f, size.width * 0.31f, size.height * 0.78f, size.width * 0.46f, size.height * 0.68f)
-                    cubicTo(size.width * 0.61f, size.height * 0.58f, size.width * 0.73f, size.height * 0.77f, size.width * 0.92f, size.height * 0.62f)
-                }
-                drawPath(wave, accent, style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(accent, 3.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.72f, size.height * 0.69f))
+                drawRoundRect(
+                    brush = Brush.linearGradient(listOf(Color(0xFFE9B9BD), Color(0xFFD95B68))),
+                    topLeft = artTopLeft,
+                    size = artSize,
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(artRadius * 0.34f),
+                )
+                drawCircle(Color.White.copy(alpha = 0.20f), artRadius * 0.30f, center + androidx.compose.ui.geometry.Offset(-artRadius * 0.18f, -artRadius * 0.22f))
             }
         }
+        drawRoundRect(
+            color = foreground.copy(alpha = 0.72f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.24f, size.height * 0.655f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.52f, size.height * 0.035f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+        )
+        drawRoundRect(
+            color = foreground.copy(alpha = 0.31f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.705f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.32f, size.height * 0.025f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+        )
+        val seek = Path().apply {
+            moveTo(size.width * 0.16f, size.height * 0.79f)
+            cubicTo(size.width * 0.34f, size.height * 0.755f, size.width * 0.40f, size.height * 0.83f, size.width * 0.56f, size.height * 0.785f)
+            cubicTo(size.width * 0.70f, size.height * 0.745f, size.width * 0.78f, size.height * 0.815f, size.width * 0.86f, size.height * 0.77f)
+        }
+        drawPath(seek, foreground.copy(alpha = 0.18f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(seek, accent.copy(alpha = 0.96f), style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round))
+        drawCircle(accent, 2.2.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width * 0.57f, size.height * 0.783f))
+        val controlY = size.height * 0.90f
+        drawCircle(foreground.copy(alpha = 0.18f), size.minDimension * 0.07f, androidx.compose.ui.geometry.Offset(size.width * 0.34f, controlY))
+        drawCircle(accent, size.minDimension * 0.095f, androidx.compose.ui.geometry.Offset(size.width * 0.50f, controlY))
+        drawCircle(foreground.copy(alpha = 0.18f), size.minDimension * 0.07f, androidx.compose.ui.geometry.Offset(size.width * 0.66f, controlY))
+        drawRoundRect(
+            color = foreground.copy(alpha = 0.76f),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.482f, controlY - size.minDimension * 0.037f),
+            size = androidx.compose.ui.geometry.Size(size.minDimension * 0.018f, size.minDimension * 0.074f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(1.dp.toPx()),
+        )
     }
 }
