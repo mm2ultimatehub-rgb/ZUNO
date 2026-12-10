@@ -2271,6 +2271,9 @@ private fun V11ReferenceTransportGroup(
     }
     val elevation = if (soft) 10.dp else if (mono) 0.dp else 5.dp
     val playElevation = if (soft) 15.dp else if (mono) 9.dp else 13.dp
+    val playStateLabel = stringResource(
+        if (isPlaying) R.string.player_state_playing else R.string.player_state_paused,
+    )
 
     Box(
         modifier = Modifier.fillMaxWidth(),
@@ -2313,9 +2316,7 @@ private fun V11ReferenceTransportGroup(
                 modifier = Modifier
                     .size(playSize)
                     .semantics {
-                        stateDescription = stringResource(
-                            if (isPlaying) R.string.player_state_playing else R.string.player_state_paused,
-                        )
+                        stateDescription = playStateLabel
                     },
                 shape = CircleShape,
                 color = playColor,
