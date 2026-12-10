@@ -26,6 +26,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
@@ -80,7 +83,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -103,6 +110,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -126,6 +134,7 @@ import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.canvas.CanvasSource
 import moe.rukamori.archivetune.constants.EnableHapticFeedbackKey
+import moe.rukamori.archivetune.constants.V11PlayerLayout
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.db.entities.LyricsEntity
@@ -141,8 +150,14 @@ import moe.rukamori.archivetune.utils.isLocalMediaId
 import moe.rukamori.archivetune.utils.makeTimeString
 import moe.rukamori.archivetune.utils.rememberLowDataModeActive
 import moe.rukamori.archivetune.utils.rememberPreference
+import moe.rukamori.archivetune.utils.rememberEnumPreference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
+import kotlin.math.sqrt
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.atan2
+import kotlin.math.PI
 import kotlin.math.sign
 
 @Immutable
@@ -255,6 +270,37 @@ fun V11PlayerContent(
             isMusicVideo = mediaMetadata.isMusicVideo,
         )
     val titleActions = rememberPlayerTitleActions(mediaMetadata, navController, state)
+    val (selectedLayout, onSelectedLayoutChange) =
+        rememberEnumPreference(V11PlayerLayoutKey, V11PlayerLayout.ORIGINAL)
+    var showLayoutPicker by remember { mutableStateOf(false) }
+    val displayPalette =
+        when (selectedLayout) {
+            V11PlayerLayout.SOFT_NEUMORPHIC ->
+                V11Palette(
+                    field = Color(0xFFE9D8B1),
+                    onField = Color(0xFF715D36),
+                    accent = Color(0xFFB99A61),
+                    onAccent = Color(0xFFF9F0D9),
+                    ambient = Color(0xFFD7C18F),
+                )
+            V11PlayerLayout.MONO_ARC ->
+                V11Palette(
+                    field = Color(0xFFAAAAAA),
+                    onField = Color(0xFF242424),
+                    accent = Color(0xFF343434),
+                    onAccent = Color.White,
+                    ambient = Color(0xFFD0D0D0),
+                )
+            V11PlayerLayout.LIQUID_WAVE ->
+                V11Palette(
+                    field = Color(0xFFF4F4F4),
+                    onField = Color(0xFF25272B),
+                    accent = Color(0xFFE85A63),
+                    onAccent = Color.White,
+                    ambient = Color(0xFFE6E6E6),
+                )
+            else -> palette
+        }
     val queue by playerConnection.queue.collectAsState()
     val currentLyrics by playerConnection.currentLyrics.collectAsState(initial = null)
     val context = LocalContext.current
@@ -371,7 +417,7 @@ fun V11PlayerContent(
             audioSessionId = playerConnection.localPlayer.audioSessionId,
             canSkipPrevious = canSkipPrevious,
             canSkipNext = canSkipNext,
-            palette = palette,
+            palette = displayPalette,
             artSize = size,
             onPlayPause = onPlayPause,
             onNext = onNext,
@@ -381,58 +427,72 @@ fun V11PlayerContent(
     val header: @Composable () -> Unit = {
         V11Header(
             queueTitle = queueTitle,
-            palette = palette,
+            palette = displayPalette,
             onCollapseClick = onCollapseClick,
+            onLayoutClick = { showLayoutPicker = true },
             onMenuClick = onMenuClick,
         )
     }
-    val details: @Composable (compact: Boolean, wide: Boolean) -> Unit = { compact, wide ->
+    val lyricsPreview: @Composable () -> Unit = {
         ZunoLyricsPreview(
             entries = lyricsPreviewEntries,
             activeIndex = activeLyricsIndex,
-            primaryColor = palette.onField,
-            mutedColor = palette.onField,
+            primaryColor = displayPalette.onField,
+            mutedColor = displayPalette.onField,
             emptyLabel = lyricsEmptyLabel,
             onClick = onLyricsClick,
         )
-        Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+    }
+    val seekSection: @Composable () -> Unit = {
         V11SeekSection(
             sliderPosition = sliderPosition,
             position = position,
             duration = duration,
             isPlaying = isPlaying,
-            palette = palette,
+            palette = displayPalette,
             onSliderValueChange = onSliderValueChange,
             onSliderValueChangeFinished = onSliderValueChangeFinished,
         )
-        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+    }
+    val metadata: @Composable (Boolean) -> Unit = { centered ->
         V11Metadata(
             frame = frame,
             swipeState = swipeState,
-            palette = palette,
-            titleStyleLevel = if (wide) 1 else 0,
+            palette = displayPalette,
+            titleStyleLevel = 0,
             onTitleClick = titleActions.onTitleClick,
             onTitleLongClick = titleActions.onCopyTitle,
             onArtistClick = titleActions.onArtistClick,
             onArtistLongClick = titleActions.onCopyArtists,
+            centered = centered,
         )
-        Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
+    }
+    val transport: @Composable (Dp) -> Unit = { height ->
         V11TransportGroup(
             isPlaying = isPlaying,
             isBuffering = isBuffering,
             isEnded = isEnded,
             canSkipPrevious = canSkipPrevious,
             canSkipNext = canSkipNext,
-            palette = palette,
-            height = if (wide) 76.dp else if (compact) 58.dp else 62.dp,
+            palette = displayPalette,
+            height = height,
             onPrevious = onPrevious,
             onPlayPause = onPlayPause,
             onNext = onNext,
         )
     }
+    val details: @Composable (compact: Boolean, wide: Boolean) -> Unit = { compact, wide ->
+        lyricsPreview()
+        Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+        seekSection()
+        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+        metadata(wide)
+        Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
+        transport(if (wide) 76.dp else if (compact) 58.dp else 62.dp)
+    }
     val toolbar: @Composable (narrow: Boolean) -> Unit = { narrow ->
         V11ActionToolbar(
-            palette = palette,
+            palette = displayPalette,
             liked = currentSongLiked,
             sleepTimerEnabled = sleepTimerEnabled,
             sleepTimerTimeLeft = sleepTimerTimeLeft,
@@ -447,99 +507,139 @@ fun V11PlayerContent(
         )
     }
 
-    BoxWithConstraints(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(palette.field, lerp(palette.field, palette.ambient, 0.4f)),
+    if (selectedLayout == V11PlayerLayout.ORIGINAL) {
+        BoxWithConstraints(
+            modifier =
+                modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(displayPalette.field, lerp(displayPalette.field, displayPalette.ambient, 0.4f)),
+                        ),
                     ),
-                ),
-    ) {
-        val narrow = maxWidth < 360.dp
-        if (landscape) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                header()
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BoxWithConstraints(
-                        modifier = Modifier.weight(0.45f).fillMaxSize(),
-                        contentAlignment = Alignment.Center,
+        ) {
+            val narrow = maxWidth < 360.dp
+            if (landscape) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    header()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        artwork(min(maxWidth, maxHeight) * 0.82f)
-                    }
-                    BoxWithConstraints(
-                        modifier = Modifier.weight(0.55f).fillMaxSize().padding(end = 24.dp),
-                    ) {
-                        val paneHeight = maxHeight
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Column(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f)
-                                        .verticalScroll(rememberScrollState())
-                                        .heightIn(min = (paneHeight - 88.dp).coerceAtLeast(0.dp)),
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                details(true, false)
-                            }
-                            Box(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                toolbar(narrow)
+                        BoxWithConstraints(
+                            modifier = Modifier.weight(0.45f).fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            artwork(min(maxWidth, maxHeight) * 0.82f)
+                        }
+                        BoxWithConstraints(
+                            modifier = Modifier.weight(0.55f).fillMaxSize().padding(end = 24.dp),
+                        ) {
+                            val paneHeight = maxHeight
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .weight(1f)
+                                            .verticalScroll(rememberScrollState())
+                                            .heightIn(min = (paneHeight - 88.dp).coerceAtLeast(0.dp)),
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    details(true, false)
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    toolbar(narrow)
+                                }
                             }
                         }
                     }
                 }
-            }
-        } else {
-            val wide = maxWidth >= 600.dp
-            val compact = maxHeight < 700.dp
-            BoxWithConstraints(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = 560.dp)
-                        .fillMaxSize(),
-            ) {
-                // Match the supplied HTML cover-stage geometry.
-                // A little larger while preserving the established upper-left placement.
-                val artSize = minOf(maxWidth * 1.07f, 448.dp)
-                val coverOffsetX = -(maxWidth * 0.13f)
-                val coverOffsetY = -(maxHeight * 0.055f)
-                Box(
-                    modifier = Modifier.fillMaxSize().zIndex(0f),
+            } else {
+                val wide = maxWidth >= 600.dp
+                val compact = maxHeight < 700.dp
+                BoxWithConstraints(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = 560.dp)
+                            .fillMaxSize(),
                 ) {
+                    // Match the supplied HTML cover-stage geometry.
+                    // A little larger while preserving the established upper-left placement.
+                    val artSize = minOf(maxWidth * 1.07f, 448.dp)
+                    val coverOffsetX = -(maxWidth * 0.13f)
+                    val coverOffsetY = -(maxHeight * 0.055f)
                     Box(
-                        modifier = Modifier
-                            .offset(
-                                x = coverOffsetX,
-                                y = coverOffsetY,
-                            ),
+                        modifier = Modifier.fillMaxSize().zIndex(0f),
                     ) {
-                        artwork(artSize)
+                        Box(
+                            modifier = Modifier
+                                .offset(
+                                    x = coverOffsetX,
+                                    y = coverOffsetY,
+                                ),
+                        ) {
+                            artwork(artSize)
+                        }
                     }
-                }
-                Column(
-                    modifier = Modifier.fillMaxSize().zIndex(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    header()
-                    Spacer(Modifier.weight(1f))
-                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
-                        details(compact, wide)
+                    Column(
+                        modifier = Modifier.fillMaxSize().zIndex(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        header()
+                        Spacer(Modifier.weight(1f))
+                        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+                            details(compact, wide)
+                        }
+                        Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
+                        toolbar(narrow)
+                        Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
                     }
-                    Spacer(Modifier.height(if (compact) 10.dp else 16.dp))
-                    toolbar(narrow)
-                    Spacer(Modifier.height(if (compact) 12.dp else 20.dp))
                 }
             }
         }
+    } else {
+        val currentPositionMs = (sliderPosition ?: position).coerceAtLeast(0L)
+        val progress = if (duration > 0L) {
+            (currentPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+        V11AlternativePlayerContent(
+            modifier = modifier,
+            layout = selectedLayout,
+            landscape = landscape,
+            palette = displayPalette,
+            artworkUrl = frame.artworkUrl,
+            progress = progress,
+            currentPositionMs = currentPositionMs,
+            durationMs = duration,
+            header = header,
+            lyricsPreview = lyricsPreview,
+            seekSection = seekSection,
+            metadata = metadata,
+            transport = transport,
+            toolbar = toolbar,
+            onPlayPause = onPlayPause,
+            onSeek = { fraction ->
+                if (duration > 0L) onSliderValueChange((fraction * duration).toLong())
+            },
+            onSeekFinished = onSliderValueChangeFinished,
+        )
+    }
+    if (showLayoutPicker) {
+        V11PlayerLayoutPickerSheet(
+            selectedLayout = selectedLayout,
+            onSelect = { selected ->
+                onSelectedLayoutChange(selected)
+                showLayoutPicker = false
+            },
+            onDismiss = { showLayoutPicker = false },
+        )
     }
 }
 
