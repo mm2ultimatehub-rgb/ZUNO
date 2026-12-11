@@ -74,10 +74,11 @@ class ZunoxAssistantViewModel
             rawMessage: String,
             musicContext: ZunoxMusicContext? = null,
         ) {
-            val message = rawMessage.trim()
+            val message = rawMessage.trim().take(MaxUserMessageLength)
             if (message.isEmpty() || _state.value.isSending) return
 
-            val updatedMessages = _state.value.messages + ZunoxChatMessage(message, true)
+            val updatedMessages = (_state.value.messages + ZunoxChatMessage(message, true))
+                .takeLast(MaxStoredMessages)
             _state.update {
                 it.copy(
                     messages = updatedMessages,
@@ -117,7 +118,8 @@ class ZunoxAssistantViewModel
                     }
                     _state.update {
                         it.copy(
-                            messages = it.messages + ZunoxChatMessage(response.take(8_000), false),
+                            messages = (it.messages + ZunoxChatMessage(response.take(8_000), false))
+                                .takeLast(MaxStoredMessages),
                             isSending = false,
                             error = null,
                         )
@@ -236,6 +238,8 @@ class ZunoxAssistantViewModel
 
         companion object {
             private const val MaxAttempts = 2
+            private const val MaxStoredMessages = 60
+            private const val MaxUserMessageLength = 4_000
             private val StatusCodeRegex = Regex("""AI API failed \((\d{3})\)""")
 
             private const val ZunoxSystemPrompt = """

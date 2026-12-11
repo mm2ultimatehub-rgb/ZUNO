@@ -11,6 +11,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -76,6 +78,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardActions
+import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,6 +108,7 @@ import moe.rukamori.archivetune.viewmodels.ZunoxMusicContext
 private val ZunoxBackground = Color(0xFF070D12)
 private val ZunoxSurface = Color(0xFF111D25)
 private val ZunoxSurfaceRaised = Color(0xFF172630)
+private const val ZunoxMaxDraftLength = 4_000
 private val ZunoxAqua = Color(0xFF55D8D0)
 private val ZunoxAquaLight = Color(0xFFB8F7F5)
 private val ZunoxText = Color(0xFFF0FAFC)
@@ -239,6 +245,14 @@ fun ZunoxAssistantScreen(
 
     val chatListState = rememberLazyListState()
     var draft by remember { mutableStateOf("") }
+
+    val sendDraft = {
+        val message = draft.trim()
+        if (message.isNotEmpty() && !state.isSending) {
+            viewModel.sendMessage(message, musicContext)
+            draft = ""
+        }
+    }
     var gestureMood by remember { mutableStateOf(ZunoxMood.IDLE) }
     var gestureToken by remember { mutableStateOf(0) }
 
@@ -411,6 +425,10 @@ fun ZunoxAssistantScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(0.9f),
                             color = if (message.fromUser) Color(0xFF123A45) else ZunoxSurface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (message.fromUser) ZunoxAqua.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.07f),
+                            ),
                             shape = RoundedCornerShape(
                                 topStart = 20.dp,
                                 topEnd = 20.dp,
@@ -487,6 +505,7 @@ fun ZunoxAssistantScreen(
                     items(copy.suggestions) { suggestion ->
                         Surface(
                             color = ZunoxSurface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ZunoxAqua.copy(alpha = 0.14f)),
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier.clickable { viewModel.sendMessage(suggestion, musicContext) },
                         ) {
@@ -506,16 +525,29 @@ fun ZunoxAssistantScreen(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(22.dp))
-                        .background(ZunoxSurfaceRaised)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ZunoxSurfaceRaised.copy(alpha = 0.98f),
+                                    Color(0xFF10212A),
+                                ),
+                            ),
+                        )
+                        .border(1.dp, ZunoxAqua.copy(alpha = 0.22f), RoundedCornerShape(22.dp))
                         .padding(start = 15.dp, end = 7.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = { draft = it.take(ZunoxMaxDraftLength) },
                     modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = ZunoxText),
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { sendDraft() }),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = ZunoxText,
+                        lineHeight = 20.sp,
+                    ),
                     decorationBox = { inner ->
                         Box {
                             if (draft.isEmpty()) {
@@ -530,20 +562,19 @@ fun ZunoxAssistantScreen(
                     },
                 )
                 IconButton(
-                    onClick = {
-                        val message = draft.trim()
-                        if (message.isNotEmpty() && !state.isSending) {
-                            viewModel.sendMessage(message, musicContext)
-                            draft = ""
-                        }
-                    },
+                    onClick = sendDraft,
                     enabled = draft.isNotBlank() && !state.isSending,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            if (draft.isNotBlank() && !state.isSending) Color(0xFF4EDBD2) else Color(0xFF263840),
+                            RoundedCornerShape(16.dp),
+                        ),
                 ) {
                     Icon(
                         Icons.Rounded.Send,
                         contentDescription = "Send",
-                        tint = if (draft.isNotBlank() && !state.isSending) ZunoxAquaLight else ZunoxMuted,
+                        tint = if (draft.isNotBlank() && !state.isSending) Color(0xFF062126) else ZunoxMuted,
                     )
                 }
             }
