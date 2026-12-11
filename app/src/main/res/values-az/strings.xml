@@ -51,4 +51,6 @@
     <string name="v11_layout_liquid_wave_desc">Axıcı dalğa zolağı olan açıq rəngli minimal dizayn.</string>
     <string name="v11_layout_selected">Seçilib</string>
     <string name="v11_layout_studio_label">ÇALMA STUDİYASI</string>
+    <string name="network_status_offline">İnternet bağlantısı yoxdur</string>
+    <string name="network_status_restored">Bağlantı bərpa olundu</string>
 </resources>
