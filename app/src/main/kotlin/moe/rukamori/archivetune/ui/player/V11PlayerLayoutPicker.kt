@@ -254,12 +254,12 @@ private fun V11LayoutMiniPreview(
         V11PlayerLayout.ORIGINAL -> Color(0xFF182323)
         V11PlayerLayout.COLOR_FLOW -> Color(0xFF153B3B)
         V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFF0E7D6)
-        V11PlayerLayout.MONO_ARC -> Color(0xFFA8A8A8)
+        V11PlayerLayout.MONO_ARC -> Color(0xFFE7E9EC)
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFFF6F4F2)
     }
     val foreground = when (layout) {
         V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFF66573E)
-        V11PlayerLayout.MONO_ARC -> Color(0xFF171717)
+        V11PlayerLayout.MONO_ARC -> Color(0xFF202329)
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFF25272B)
         else -> Color(0xFFF4F7F8)
     }
@@ -267,14 +267,14 @@ private fun V11LayoutMiniPreview(
         V11PlayerLayout.ORIGINAL -> Color(0xFF9CC7B6)
         V11PlayerLayout.COLOR_FLOW -> Color(0xFFFFC78C)
         V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFB58D52)
-        V11PlayerLayout.MONO_ARC -> Color(0xFF242424)
+        V11PlayerLayout.MONO_ARC -> Color(0xFF292E35)
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFFD95B68)
     }
     val secondary = when (layout) {
         V11PlayerLayout.ORIGINAL -> Color(0xFF38564D)
         V11PlayerLayout.COLOR_FLOW -> Color(0xFF267B75)
         V11PlayerLayout.SOFT_NEUMORPHIC -> Color(0xFFE4D8BD)
-        V11PlayerLayout.MONO_ARC -> Color(0xFFE4E4E4)
+        V11PlayerLayout.MONO_ARC -> Color(0xFFFAFBFC)
         V11PlayerLayout.LIQUID_WAVE -> Color(0xFFE9DCDD)
     }
     Canvas(modifier.clip(RoundedCornerShape(18.dp)).background(background)) {
