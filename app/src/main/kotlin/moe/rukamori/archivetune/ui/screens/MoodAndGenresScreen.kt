@@ -110,7 +110,7 @@ fun MoodAndGenresScreen(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 180.dp),
+        columns = GridCells.Adaptive(minSize = 220.dp),
         state = gridState,
         contentPadding =
             PaddingValues(
@@ -224,8 +224,8 @@ fun MoodAndGenresButton(
             Brush.horizontalGradient(
                 colors =
                     listOf(
-                        colorScheme.scrim.copy(alpha = 0.38f),
-                        colorScheme.scrim.copy(alpha = 0.18f),
+                        colorScheme.scrim.copy(alpha = 0.48f),
+                        colorScheme.scrim.copy(alpha = 0.24f),
                         Color.Transparent,
                     ),
             )
