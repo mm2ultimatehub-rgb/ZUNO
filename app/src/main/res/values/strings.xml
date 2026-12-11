@@ -1494,4 +1494,19 @@
     <string name="v11_layout_studio_label">PLAYER STUDIO</string>
     <string name="network_status_offline">No internet connection</string>
     <string name="network_status_restored">Connection restored</string>
+    <string name="about_zuno_story_title">About ZUNO</string>
+    <string name="about_zuno_story_heading">A music space built around listening</string>
+    <string name="about_zuno_story_body">ZUNO brings music discovery, playback, lyrics and your personal library into one focused experience. The goal is simple: make it easy to find something you love, enjoy it without clutter, and keep your music close.</string>
+    <string name="about_feature_discovery_title">Discover music</string>
+    <string name="about_feature_discovery_body">Explore new releases, charts, genres and moods to find your next favorite.</string>
+    <string name="about_feature_player_title">A better player</string>
+    <string name="about_feature_player_body">Artwork-led playback, clear controls and a smooth listening flow.</string>
+    <string name="about_feature_lyrics_title">Lyrics</string>
+    <string name="about_feature_lyrics_body">Follow along with timed lyrics and a comfortable reading view.</string>
+    <string name="about_feature_offline_title">Offline listening</string>
+    <string name="about_feature_offline_body">Keep downloaded tracks ready when you are away from a connection.</string>
+    <string name="about_feature_ai_title">ZUNO AI</string>
+    <string name="about_feature_ai_body">Talk about music, explore moods and get thoughtful listening suggestions.</string>
+    <string name="about_feature_library_title">Your library</string>
+    <string name="about_feature_library_body">Keep songs, albums, playlists and listening history organized in one place.</string>
 </resources>
