@@ -710,4 +710,6 @@
     <string name="v11_layout_liquid_wave_desc">Светлый минималистичный дизайн с плавной волновой шкалой.</string>
     <string name="v11_layout_selected">Выбрано</string>
     <string name="v11_layout_studio_label">СТУДИЯ ПЛЕЕРА</string>
+    <string name="network_status_offline">Нет подключения к интернету</string>
+    <string name="network_status_restored">Подключение восстановлено</string>
 </resources>
