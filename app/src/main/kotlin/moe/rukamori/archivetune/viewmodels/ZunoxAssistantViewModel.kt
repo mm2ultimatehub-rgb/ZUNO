@@ -184,7 +184,7 @@ class ZunoxAssistantViewModel
                     return AiTextService.complete(
                         config = config,
                         systemPrompt = ZunoxSystemPrompt,
-                        userPrompt = "Conversation history is ordered oldest to newest. Answer the latest USER message directly.\\n\\n$conversation",
+                        userPrompt = "Conversation history is ordered oldest to newest. Answer the latest USER message directly.\n\n$conversation",
                         temperature = 0.55,
                         maxTokens = 900,
                     )
