@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 182
-        versionName = "16.0.40" // Premium player layout polish and original artwork size increase
+        versionCode = 183
+        versionName = "16.0.41" // Home feed, artwork and network UX refinement
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
