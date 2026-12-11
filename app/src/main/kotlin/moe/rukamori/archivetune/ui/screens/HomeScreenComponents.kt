@@ -92,6 +92,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
@@ -209,18 +210,22 @@ fun HomeSectionHeader(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                .heightIn(min = 62.dp)
+                .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 8.dp),
     ) {
         if (thumbnail != null) {
             thumbnail()
         } else {
             Box(
                 modifier = Modifier
-                    .width(4.dp)
-                    .height(28.dp)
+                    .width(3.dp)
+                    .height(26.dp)
                     .clip(CircleShape)
-                    .background(ZunoBrandColors.Aqua),
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(ZunoBrandColors.AquaBright, ZunoBrandColors.AquaDeep),
+                        ),
+                    ),
             )
         }
         Column(
@@ -235,16 +240,18 @@ fun HomeSectionHeader(
             label?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    style = MaterialTheme.typography.labelSmall,
                     color = ZunoBrandColors.AquaBright,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = ZunoBrandColors.TextPrimary,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
