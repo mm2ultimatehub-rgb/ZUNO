@@ -1492,4 +1492,6 @@
     <string name="v11_layout_liquid_wave_desc">Light minimal styling with a flowing wave seek bar.</string>
     <string name="v11_layout_selected">Selected</string>
     <string name="v11_layout_studio_label">PLAYER STUDIO</string>
+    <string name="network_status_offline">No internet connection</string>
+    <string name="network_status_restored">Connection restored</string>
 </resources>
