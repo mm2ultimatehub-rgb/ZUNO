@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 183
-        versionName = "16.0.41" // About, player and AI experience refinement
+        versionCode = 184
+        versionName = "16.0.42" // Discover, Zunox and lyrics quality pass
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

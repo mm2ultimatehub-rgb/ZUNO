@@ -73,7 +73,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import moe.rukamori.archivetune.LocalAnimationsDisabled
@@ -93,7 +92,6 @@ import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.menu.YouTubeAlbumMenu
 import moe.rukamori.archivetune.ui.menu.YouTubeArtistMenu
 import moe.rukamori.archivetune.ui.menu.YouTubeSongMenu
-import moe.rukamori.archivetune.ui.player.EditorialMorphShape
 import moe.rukamori.archivetune.ui.utils.navigateToAlbum
 import moe.rukamori.archivetune.ui.utils.navigateToArtist
 import moe.rukamori.archivetune.utils.joinByBullet
@@ -354,43 +352,43 @@ internal fun SearchArtistTile(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val animationsDisabled = LocalAnimationsDisabled.current
-    val morph = remember { Morph(MaterialShapes.Circle, MaterialShapes.Cookie12Sided) }
-    val progress by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
         animationSpec = if (animationsDisabled) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "artistTileMorph",
+        label = "artistTileScale",
     )
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier =
-            modifier
-                .clip(RoundedCornerShape(24.dp))
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(),
-                    role = Role.Button,
-                    onLongClickLabel = stringResource(R.string.more_options),
-                    onLongClick = onLongClick,
-                    onClick = onClick,
-                ).padding(horizontal = 6.dp, vertical = 8.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = ripple(),
+                role = Role.Button,
+                onLongClickLabel = stringResource(R.string.more_options),
+                onLongClick = onLongClick,
+                onClick = onClick,
+            )
+            .padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
         Box(
-            modifier =
-                Modifier
-                    .padding(horizontal = 8.dp)
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .graphicsLayer {
-                        shape = EditorialMorphShape(morph, progress.coerceIn(0f, 1f))
-                        clip = true
-                    }.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            modifier = Modifier
+                .padding(horizontal = 8.dp)
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             ItemThumbnail(
                 thumbnailUrl = artist.thumbnail,
                 isActive = false,
                 isPlaying = false,
-                shape = RectangleShape,
+                shape = CircleShape,
                 contentScale = ContentScale.Crop,
                 placeholderIconRes = R.drawable.artist,
                 modifier = Modifier.fillMaxSize(),
