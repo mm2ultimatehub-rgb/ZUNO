@@ -679,7 +679,6 @@ fun V11PlayerContent(
             softSeekSection = softSeekSection,
             metadata = metadata,
             isPlaying = isPlaying,
-            isBuffering = isBuffering,
             transport = transport,
             toolbar = toolbar,
             onPlayPause = onPlayPause,
@@ -720,7 +719,6 @@ private fun V11AlternativePlayerContent(
     transport: @Composable (Dp) -> Unit,
     toolbar: @Composable (Boolean) -> Unit,
     isPlaying: Boolean,
-    isBuffering: Boolean,
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -830,8 +828,6 @@ private fun V11AlternativePlayerContent(
                                 palette = palette,
                                 size = artworkSize,
                                 enabled = durationMs > 0L,
-                                isPlaying = isPlaying,
-                                isBuffering = isBuffering,
                                 onPlayPause = onPlayPause,
                                 onSeek = onSeek,
                                 onSeekFinished = onSeekFinished,
@@ -922,8 +918,6 @@ private fun V11AlternativePlayerContent(
                                 palette = palette,
                                 size = artworkSize,
                                 enabled = durationMs > 0L,
-                                isPlaying = isPlaying,
-                                isBuffering = isBuffering,
                                 onPlayPause = onPlayPause,
                                 onSeek = onSeek,
                                 onSeekFinished = onSeekFinished,
@@ -1345,8 +1339,6 @@ private fun V11CircularArtworkProgress(
     palette: V11Palette,
     size: Dp,
     enabled: Boolean,
-    isPlaying: Boolean,
-    isBuffering: Boolean,
     onPlayPause: () -> Unit,
     onSeek: (Float) -> Unit,
     onSeekFinished: () -> Unit,
@@ -1505,7 +1497,8 @@ private fun V11CircularArtworkProgress(
                         ),
                     ),
                     shape = CircleShape,
-                ),
+                )
+                .clickable(role = Role.Button, onClick = latestOnPlayPause),
         )
     }
 }
