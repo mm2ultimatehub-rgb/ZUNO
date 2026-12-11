@@ -36,12 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.branding.ZunoBrandColors
-import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.network.NetworkBannerUiState
 
 private data class NetworkBannerVisuals(
@@ -49,7 +45,6 @@ private data class NetworkBannerVisuals(
     val icon: ImageVector,
     val containerColor: Color,
     val contentColor: Color,
-    val iconTint: Color,
 )
 
 @Composable
@@ -69,21 +64,19 @@ fun NetworkStatusBanner(
             NetworkBannerUiState.Offline,
             -> {
                 NetworkBannerVisuals(
-                    message = stringResource(R.string.network_status_offline),
+                    message = "No internet connection",
                     icon = Icons.Default.CloudOff,
-                    containerColor = ZunoBrandColors.SurfaceRaised,
-                    contentColor = ZunoBrandColors.TextPrimary,
-                    iconTint = Color(0xFFFF938B),
+                    containerColor = Color(0xFF7F1D1D),
+                    contentColor = Color.White,
                 )
             }
 
             NetworkBannerUiState.BackOnline -> {
                 NetworkBannerVisuals(
-                    message = stringResource(R.string.network_status_restored),
+                    message = "Back online",
                     icon = Icons.Default.CloudDone,
-                    containerColor = ZunoBrandColors.SurfaceRaised,
-                    contentColor = ZunoBrandColors.TextPrimary,
-                    iconTint = ZunoBrandColors.AquaBright,
+                    containerColor = Color(0xFF1E8E3E),
+                    contentColor = Color.White,
                 )
             }
         }
@@ -101,8 +94,7 @@ fun NetworkStatusBanner(
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
-            modifier = modifier.zunoGlassSurface(RoundedCornerShape(14.dp)),
-            color = visuals.containerColor.copy(alpha = 0.24f),
+            color = visuals.containerColor,
             contentColor = visuals.contentColor,
             shadowElevation = 8.dp,
         ) {
@@ -116,7 +108,7 @@ fun NetworkStatusBanner(
                     imageVector = visuals.icon,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = visuals.iconTint,
+                    tint = visuals.contentColor,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
