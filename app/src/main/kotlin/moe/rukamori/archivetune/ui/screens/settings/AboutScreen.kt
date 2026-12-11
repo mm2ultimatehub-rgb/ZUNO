@@ -752,12 +752,9 @@ private fun AboutSuccessContent(
             }
         }
 
-        item(key = AboutSection.LINKS.name, contentType = "about_links") {
-            AboutContentContainer(modifier = Modifier.aboutEntrance(entrance[AboutSection.LINKS.ordinal])) {
-                AboutLinksSection(
-                    links = model.primaryLinks,
-                    onOpenUri = onOpenUri,
-                )
+        item(key = AboutSection.FEATURES.name, contentType = "about_features") {
+            AboutContentContainer(modifier = Modifier.aboutEntrance(entrance[AboutSection.FEATURES.ordinal])) {
+                AboutFeaturesSection()
             }
         }
 
@@ -1062,88 +1059,130 @@ private fun AboutSectionHeading(
 }
 
 @Composable
-private fun AboutLinksSection(
-    links: AboutLinkCollection,
-    onOpenUri: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun AboutFeaturesSection(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(AboutSpacing.sm - AboutSpacing.xxs),
+        verticalArrangement = Arrangement.spacedBy(AboutSpacing.sm),
     ) {
-        AboutSectionHeading(title = stringResource(R.string.about_section_links))
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val columns = if (maxWidth >= AboutDimensions.WideLayoutBreakpoint) links.size.coerceAtLeast(1) else 3
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                maxItemsInEachRow = columns,
-                horizontalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
-                verticalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
+        AboutSectionHeading(title = stringResource(R.string.about_zuno_story_title))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                repeat(links.size) { index ->
-                    AboutLinkTile(
-                        link = links[index],
-                        onOpenUri = onOpenUri,
-                        modifier = Modifier.weight(1f),
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.auto_awesome),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(25.dp),
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.about_zuno_story_heading),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.about_zuno_story_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            maxItemsInEachRow = 2,
+            horizontalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
+            verticalArrangement = Arrangement.spacedBy(AboutSpacing.xs),
+        ) {
+            AboutFeatureTile(
+                iconResId = R.drawable.explore_outlined,
+                title = stringResource(R.string.about_feature_discovery_title),
+                summary = stringResource(R.string.about_feature_discovery_body),
+                modifier = Modifier.weight(1f),
+            )
+            AboutFeatureTile(
+                iconResId = R.drawable.ic_music,
+                title = stringResource(R.string.about_feature_player_title),
+                summary = stringResource(R.string.about_feature_player_body),
+                modifier = Modifier.weight(1f),
+            )
+            AboutFeatureTile(
+                iconResId = R.drawable.lyrics,
+                title = stringResource(R.string.about_feature_lyrics_title),
+                summary = stringResource(R.string.about_feature_lyrics_body),
+                modifier = Modifier.weight(1f),
+            )
+            AboutFeatureTile(
+                iconResId = R.drawable.download,
+                title = stringResource(R.string.about_feature_offline_title),
+                summary = stringResource(R.string.about_feature_offline_body),
+                modifier = Modifier.weight(1f),
+            )
+            AboutFeatureTile(
+                iconResId = R.drawable.auto_awesome,
+                title = stringResource(R.string.about_feature_ai_title),
+                summary = stringResource(R.string.about_feature_ai_body),
+                modifier = Modifier.weight(1f),
+            )
+            AboutFeatureTile(
+                iconResId = R.drawable.library_music,
+                title = stringResource(R.string.about_feature_library_title),
+                summary = stringResource(R.string.about_feature_library_body),
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
 
 @Composable
-private fun AboutLinkTile(
-    link: AboutLinkUiModel,
-    onOpenUri: (String) -> Unit,
+private fun AboutFeatureTile(
+    iconResId: Int,
+    title: String,
+    summary: String,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (pressed) AboutDimensions.TilePressedCorner else AboutDimensions.TileCorner,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "aboutLinkTileCorner",
-    )
-    val (containerColor, contentColor) =
-        when (link.emphasis) {
-            AboutLinkEmphasis.PRIMARY -> {
-                MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
-            }
-
-            AboutLinkEmphasis.ACCENT -> {
-                MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-            }
-
-            AboutLinkEmphasis.STANDARD -> {
-                MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
-            }
-        }
-
     Surface(
-        onClick = { onOpenUri(link.url) },
-        modifier = modifier.heightIn(min = AboutDimensions.LinkTileMinHeight),
-        shape = RoundedCornerShape(corner),
-        color = containerColor,
-        contentColor = contentColor,
-        interactionSource = interactionSource,
+        modifier = modifier.heightIn(min = 126.dp),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = AboutSpacing.xs, vertical = AboutSpacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AboutSpacing.xs, Alignment.CenterVertically),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Icon(
-                painter = painterResource(link.iconResId),
+                painter = painterResource(iconResId),
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(23.dp),
             )
             Text(
-                text = stringResource(link.labelResId),
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -1926,7 +1965,7 @@ private fun AboutLeadingIcon(
 
 private enum class AboutSection {
     HERO,
-    LINKS,
+    FEATURES,
     PROJECT,
     LEAD_DEVELOPER,
 }
