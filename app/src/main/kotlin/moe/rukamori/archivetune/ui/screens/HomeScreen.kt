@@ -927,14 +927,12 @@ private fun ZunoHomeHero(
                     }
                     .zunoGlassSurface(artworkShape),
             ) {
-                if (artworkUrl == null) {
-                    ZunoLogoImage(
-                        contentDescription = stringResource(R.string.app_name),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(9.dp),
-                    )
-                }
+                ZunoLogoImage(
+                    contentDescription = if (artworkUrl == null) stringResource(R.string.app_name) else null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(9.dp),
+                )
                 if (artworkUrl != null) {
                     AsyncImage(
                         model = artworkUrl,
