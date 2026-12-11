@@ -134,8 +134,6 @@ import moe.rukamori.archivetune.viewmodels.AboutDependencyLicenseUiCollection
 import moe.rukamori.archivetune.viewmodels.AboutDependencyLicensesUiState
 import moe.rukamori.archivetune.viewmodels.AboutDialog
 import moe.rukamori.archivetune.viewmodels.AboutLinkCollection
-import moe.rukamori.archivetune.viewmodels.AboutLinkEmphasis
-import moe.rukamori.archivetune.viewmodels.AboutLinkUiModel
 import moe.rukamori.archivetune.viewmodels.AboutScreenEffect
 import moe.rukamori.archivetune.viewmodels.AboutScreenState
 import moe.rukamori.archivetune.viewmodels.AboutTranslationContributorUiCollection
@@ -2001,7 +1999,6 @@ private object AboutDimensions {
     val TileCorner = 28.dp
     val ProjectTileCorner = 32.dp
     val TilePressedCorner = 14.dp
-    val LinkTileMinHeight = 88.dp
     val ProjectTileMinHeight = 156.dp
     val ProjectBadgeSize = 52.dp
     val SpotlightAvatarSize = 96.dp
