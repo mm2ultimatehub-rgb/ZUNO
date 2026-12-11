@@ -40,7 +40,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -338,10 +337,9 @@ private fun MiniPlayerArtwork(
     colors: MiniPlayerContentColors,
     modifier: Modifier = Modifier,
 ) {
-    val artworkShape = RoundedCornerShape(13.dp)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(54.dp),
+        modifier = modifier.size(52.dp),
     ) {
         if (isLoading) {
             CircularWavyProgressIndicator(
@@ -362,13 +360,13 @@ private fun MiniPlayerArtwork(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(44.dp)
-                    .clip(artworkShape)
+                    .size(42.dp)
+                    .clip(CircleShape)
                     .background(colors.artworkContainer)
                     .border(
                         width = 1.dp,
                         color = colors.artworkBorder,
-                        shape = artworkShape,
+                        shape = CircleShape,
                     ),
         ) {
             val baseThumbnailUrl = mediaMetadata?.thumbnailUrl
