@@ -110,7 +110,7 @@ fun MoodAndGenresScreen(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 180.dp),
+        columns = GridCells.Adaptive(minSize = 220.dp),
         state = gridState,
         contentPadding =
             PaddingValues(
@@ -224,8 +224,8 @@ fun MoodAndGenresButton(
             Brush.horizontalGradient(
                 colors =
                     listOf(
-                        colorScheme.scrim.copy(alpha = 0.38f),
-                        colorScheme.scrim.copy(alpha = 0.18f),
+                        colorScheme.scrim.copy(alpha = 0.48f),
+                        colorScheme.scrim.copy(alpha = 0.24f),
                         Color.Transparent,
                     ),
             )
@@ -235,8 +235,8 @@ fun MoodAndGenresButton(
         onClick = onClick,
         shape = MoodAndGenresButtonShape,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, base.copy(alpha = 0.42f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = BorderStroke(1.dp, base.copy(alpha = 0.30f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp, pressedElevation = 6.dp),
         modifier =
             modifier
                 .height(MoodAndGenresButtonHeight),
@@ -273,14 +273,14 @@ fun MoodAndGenresButton(
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 color = Color.White,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 16.dp, end = 92.dp, bottom = 16.dp),
+                        .padding(start = 15.dp, end = 104.dp, bottom = 13.dp),
             )
         }
     }
@@ -313,9 +313,9 @@ private fun rememberMoodAndGenresArtworkModel(
     }
 }
 
-private val MoodAndGenresButtonShape = RoundedCornerShape(18.dp)
-private val MoodAndGenresCoverShape = RoundedCornerShape(12.dp)
-private val MoodAndGenresCoverSize = 80.dp
-private val MoodAndGenresArtworkRequestSize = 80.dp
+private val MoodAndGenresButtonShape = RoundedCornerShape(20.dp)
+private val MoodAndGenresCoverShape = RoundedCornerShape(14.dp)
+private val MoodAndGenresCoverSize = 88.dp
+private val MoodAndGenresArtworkRequestSize = 88.dp
 
-val MoodAndGenresButtonHeight = 100.dp
+val MoodAndGenresButtonHeight = 112.dp

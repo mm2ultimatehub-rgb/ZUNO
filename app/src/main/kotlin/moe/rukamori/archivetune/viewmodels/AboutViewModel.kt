@@ -376,31 +376,14 @@ class AboutViewModel
                 versionName = BuildConfig.VERSION_NAME,
                 buildHash = currentBuildHash,
                 buildVariant = if (BuildConfig.DEBUG) DebugBuildBadge else BuildConfig.ARCHITECTURE.uppercase(),
-                primaryLinks =
-                    AboutLinkCollection.of(
-                        AboutLinkUiModel(
-                            id = "github",
-                            iconResId = R.drawable.github,
-                            labelResId = R.string.about_content_desc_github,
-                            url = "https://github.com/mm2ultimatehub-rgb/ZUNO",
-                            emphasis = AboutLinkEmphasis.PRIMARY,
-                        ),
-                    ),
+                primaryLinks = AboutLinkCollection.Empty,
                 leadDeveloper =
                     TeamMember(
                         avatarUrl = "https://avatars.githubusercontent.com/u/354176007?v=4",
                         name = "ZUNO Studio",
                         positionResId = R.string.about_position_zuno_team,
-                        profileUrl = "https://github.com/mm2ultimatehub-rgb/ZUNO",
-                        links =
-                            AboutLinkCollection.of(
-                                AboutLinkUiModel(
-                                    id = "github",
-                                    iconResId = R.drawable.github,
-                                    labelResId = R.string.about_content_desc_github,
-                                    url = "https://github.com/mm2ultimatehub-rgb/ZUNO",
-                                ),
-                            ),
+                        profileUrl = null,
+                        links = AboutLinkCollection.Empty,
                     ),
                 collaborators = TeamMemberCollection.of(),
                 respecters = TeamMemberCollection.of(),

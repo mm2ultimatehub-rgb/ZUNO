@@ -220,6 +220,7 @@ class HomeViewModel
         private val loadError = MutableStateFlow<Int?>(null)
         private val isLoadingMore = MutableStateFlow(false)
         private val homeLoadMutex = Mutex()
+        private val loadMoreMutex = Mutex()
 
         private val quickPicksMode =
             context.dataStore.data
@@ -953,16 +954,21 @@ class HomeViewModel
         }
 
         private fun loadMoreYouTubeItems(continuation: String?) {
-            if (continuation == null || isLoadingMore.value) return
-            val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-            val hideVideo = context.dataStore.get(HideVideoKey, false)
+            if (continuation == null || isLoading.value || isRefreshing.value || !loadMoreMutex.tryLock()) return
 
+            isLoadingMore.value = true
             viewModelScope.launch(Dispatchers.IO) {
-                isLoadingMore.value = true
                 try {
+                    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+                    val hideVideo = context.dataStore.get(HideVideoKey, false)
                     val blockedArtistIds = database.getBlockedArtistIds().toSet()
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
-                    val nextSections = YouTube.home(continuation).getOrNull() ?: return@launch
+                    val nextSections =
+                        YouTube.home(continuation).getOrElse { error ->
+                            if (error is CancellationException) throw error
+                            Timber.w(error, "Failed to fetch the next YouTube home page")
+                            return@launch
+                        }
                     val mergedSections = homePage.value?.sections.orEmpty() + nextSections.sections
                     val mergedPage =
                         nextSections.copy(
@@ -987,7 +993,12 @@ class HomeViewModel
                         replaceCommunitySection = false,
                     )
                     updateAllYtItems()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Timber.w(e, "Unable to append the next YouTube home page")
                 } finally {
+                    loadMoreMutex.unlock()
                     isLoadingMore.value = false
                 }
             }

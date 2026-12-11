@@ -38,9 +38,9 @@ object AiTextService {
         HttpClient(OkHttp) {
             engine {
                 config {
-                    connectTimeout(20, TimeUnit.SECONDS)
-                    readTimeout(60, TimeUnit.SECONDS)
-                    writeTimeout(60, TimeUnit.SECONDS)
+                    connectTimeout(12, TimeUnit.SECONDS)
+                    readTimeout(40, TimeUnit.SECONDS)
+                    writeTimeout(25, TimeUnit.SECONDS)
                     retryOnConnectionFailure(true)
                 }
             }
@@ -332,16 +332,24 @@ object AiTextService {
         val body =
             JSONObject()
                 .put(
+                    "systemInstruction",
+                    JSONObject().put(
+                        "parts",
+                        JSONArray().put(JSONObject().put("text", systemPrompt)),
+                    ),
+                )
+                .put(
                     "contents",
                     JSONArray().put(
-                        JSONObject().put(
-                            "parts",
-                            JSONArray().put(
-                                JSONObject().put("text", "$systemPrompt\n\n$userPrompt"),
+                        JSONObject()
+                            .put("role", "user")
+                            .put(
+                                "parts",
+                                JSONArray().put(JSONObject().put("text", userPrompt)),
                             ),
-                        ),
                     ),
-                ).put(
+                )
+                .put(
                     "generationConfig",
                     JSONObject()
                         .put("temperature", temperature)
@@ -354,16 +362,20 @@ object AiTextService {
             }
         val raw = response.bodyAsText()
         if (response.status.value !in 200..299) throw apiException(response.status.value, raw)
-        val content =
+        val parts =
             JSONObject(raw)
                 .optJSONArray("candidates")
                 ?.optJSONObject(0)
                 ?.optJSONObject("content")
                 ?.optJSONArray("parts")
-                ?.optJSONObject(0)
-                ?.optString("text")
-                ?.takeIf { it.isNotBlank() }
-        return content ?: throw AiServiceException("AI API returned an empty response")
+        val content = buildString {
+            for (index in 0 until (parts?.length() ?: 0)) {
+                val text = parts?.optJSONObject(index)?.optString("text").orEmpty()
+                if (text.isNotBlank()) append(text)
+            }
+        }.trim()
+        return content.takeIf { it.isNotBlank() }
+            ?: throw AiServiceException("AI API returned an empty response")
     }
 
     private fun defaultModelFor(provider: AiProvider): String =
