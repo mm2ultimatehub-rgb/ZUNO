@@ -725,11 +725,11 @@ private fun V11AlternativePlayerContent(
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val narrow = maxWidth < 360.dp
-        val artworkLimit = if (landscape) {
-            maxHeight * 0.52f
-        } else {
-            maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.88f else 0.80f
-        }
+        val widthArtworkLimit = maxWidth * if (layout == V11PlayerLayout.MONO_ARC) 0.88f else 0.82f
+        val heightArtworkLimit = maxHeight * if (landscape) 0.52f else 0.46f
+        // Keep the cover prominent without letting the title, seek bar and transport controls
+        // become cramped on shorter phones or when the player is opened above the mini-player.
+        val artworkLimit = minOf(widthArtworkLimit, heightArtworkLimit)
         val artworkSize = minOf(
             artworkLimit,
             when (layout) {
