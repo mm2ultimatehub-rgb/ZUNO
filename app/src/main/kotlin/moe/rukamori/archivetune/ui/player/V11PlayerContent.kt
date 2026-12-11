@@ -625,7 +625,9 @@ fun V11PlayerContent(
                 ) {
                     // Match the supplied HTML cover-stage geometry.
                     // A little larger while preserving the established upper-left placement.
-                    val artSize = minOf(maxWidth * 1.177f, 493.dp)
+                    // Keep the requested oversized, upper-left cover, but cap it by the actual sheet height
+                    // so short screens do not push lyrics and transport controls into each other.
+                    val artSize = minOf(maxWidth * 1.177f, 493.dp, maxHeight * 0.62f)
                     val coverOffsetX = -(maxWidth * 0.13f)
                     val coverOffsetY = -(maxHeight * 0.055f)
                     Box(
