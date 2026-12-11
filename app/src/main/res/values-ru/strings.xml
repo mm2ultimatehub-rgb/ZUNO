@@ -712,4 +712,19 @@
     <string name="v11_layout_studio_label">СТУДИЯ ПЛЕЕРА</string>
     <string name="network_status_offline">Нет подключения к интернету</string>
     <string name="network_status_restored">Подключение восстановлено</string>
+    <string name="about_zuno_story_title">О ZUNO</string>
+    <string name="about_zuno_story_heading">Музыкальное пространство для прослушивания</string>
+    <string name="about_zuno_story_body">ZUNO объединяет поиск музыки, воспроизведение, тексты песен и личную библиотеку в одном удобном приложении. Наша цель — помочь легко находить любимую музыку, слушать её без лишнего шума и всегда иметь её под рукой.</string>
+    <string name="about_feature_discovery_title">Открывайте музыку</string>
+    <string name="about_feature_discovery_body">Изучайте новинки, чарты, жанры и настроения, чтобы находить любимые треки.</string>
+    <string name="about_feature_player_title">Удобный плеер</string>
+    <string name="about_feature_player_body">Обложки альбомов, понятное управление и плавное прослушивание.</string>
+    <string name="about_feature_lyrics_title">Тексты песен</string>
+    <string name="about_feature_lyrics_body">Следите за синхронизированными текстами и читайте их с комфортом.</string>
+    <string name="about_feature_offline_title">Офлайн-прослушивание</string>
+    <string name="about_feature_offline_body">Слушайте загруженные композиции даже без подключения к сети.</string>
+    <string name="about_feature_ai_title">ZUNO AI</string>
+    <string name="about_feature_ai_body">Обсуждайте музыку, исследуйте настроения и получайте рекомендации.</string>
+    <string name="about_feature_library_title">Ваша библиотека</string>
+    <string name="about_feature_library_body">Храните песни, альбомы, плейлисты и историю прослушивания в одном месте.</string>
 </resources>
