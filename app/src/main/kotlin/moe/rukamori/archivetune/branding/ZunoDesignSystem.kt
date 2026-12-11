@@ -42,7 +42,7 @@ object ZunoBrandColors {
     val TextPrimary = Color(0xFFEAF8F6)
     val TextSecondary = Color(0xFF9CB7B5)
     val Hairline = Color(0xFF3B6768)
-    val GlassHighlight = Color(0x55FFFFFF)
+    val GlassHighlight = Color(0x38FFFFFF)
 }
 
 /**
@@ -57,9 +57,9 @@ fun Modifier.zunoGlassSurface(
         .background(
             Brush.linearGradient(
                 colors = listOf(
-                    Color(0xF01B3437),
-                    Color(0xE60D1B1E),
-                    Color(0xF0122427),
+                    Color(0xF0182D30),
+                    Color(0xED0B171A),
+                    Color(0xF014272A),
                 ),
             ),
         )
@@ -87,9 +87,9 @@ fun Modifier.zunoGlassSurface(
             width = 1.dp,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.34f),
-                    ZunoBrandColors.Aqua.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.06f),
+                    Color.White.copy(alpha = 0.22f),
+                    ZunoBrandColors.Aqua.copy(alpha = 0.17f),
+                    Color.White.copy(alpha = 0.045f),
                 ),
             ),
             shape = shape,
