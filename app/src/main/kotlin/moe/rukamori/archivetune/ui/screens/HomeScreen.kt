@@ -76,8 +76,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -87,11 +89,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
@@ -111,6 +115,7 @@ import moe.rukamori.archivetune.ui.component.ExpressivePullToRefreshBox
 import moe.rukamori.archivetune.ui.component.LocalMenuState
 import moe.rukamori.archivetune.ui.component.MenuState
 import moe.rukamori.archivetune.viewmodels.HomeViewModel
+import coil3.compose.AsyncImage
 
 private val HomeFeedMaxWidth = 1_200.dp
 private val HomeSectionSpacing = 28.dp
@@ -174,7 +179,7 @@ fun HomeScreen(
             val layoutInfo = lazyListState.layoutInfo
             val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index
             lastVisibleIndex != null && lastVisibleIndex >= layoutInfo.totalItemsCount - 3
-        }.collect { shouldLoadMore ->
+        }.distinctUntilChanged().collect { shouldLoadMore ->
             if (shouldLoadMore) {
                 viewModel.onAction(HomeAction.LoadMore(continuation))
             }
@@ -786,30 +791,16 @@ private fun ZunoHomeHero(
     modifier: Modifier = Modifier,
 ) {
     val logoScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.09f else 1f,
+        targetValue = if (isPlaying) 1.045f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "zunoHomeLogoScale",
     )
-
-    val waveformTransition = rememberInfiniteTransition(label = "zunoWaveform")
-    val waveformPhase by waveformTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.2831855f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "zunoWaveformPhase",
-    )
-    val title = if (isPlaying && mediaMetadata != null) {
-        mediaMetadata.title
-    } else {
-        stringResource(R.string.zuno_home_tagline)
-    }
-    val subtitle = if (isPlaying && mediaMetadata != null) {
-        stringResource(R.string.now_playing)
-    } else {
-        stringResource(R.string.app_name)
+    val waveformPhase = rememberHomeWaveformPhase(isPlaying)
+    val title = mediaMetadata?.title ?: stringResource(R.string.zuno_home_tagline)
+    val subtitle = when {
+        isPlaying && mediaMetadata != null -> stringResource(R.string.now_playing)
+        mediaMetadata?.artists?.isNotEmpty() == true -> mediaMetadata.artists.joinToString { it.name }
+        else -> stringResource(R.string.app_name)
     }
 
     Box(
@@ -902,6 +893,7 @@ private fun ZunoHomeHero(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.height(5.dp))
@@ -921,16 +913,18 @@ private fun ZunoHomeHero(
                     )
                 }
             }
+            val artworkUrl = mediaMetadata?.thumbnailUrl?.takeIf { it.isNotBlank() }
+            val artworkShape = RoundedCornerShape(26.dp)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(88.dp)
+                    .size(if (artworkUrl != null) 104.dp else 88.dp)
                     .graphicsLayer {
                         scaleX = logoScale
                         scaleY = logoScale
-                        rotationZ = if (isPlaying) sin(waveformPhase.toDouble()).toFloat() * 1.8f else 0f
+                        rotationZ = if (isPlaying) sin(waveformPhase.toDouble()).toFloat() * 1.0f else 0f
                     }
-                    .zunoGlassSurface(RoundedCornerShape(24.dp)),
+                    .zunoGlassSurface(artworkShape),
             ) {
                 ZunoLogoImage(
                     contentDescription = stringResource(R.string.app_name),
@@ -938,9 +932,52 @@ private fun ZunoHomeHero(
                         .fillMaxSize()
                         .padding(9.dp),
                 )
+                if (artworkUrl != null) {
+                    AsyncImage(
+                        model = artworkUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(4.dp)
+                            .clip(RoundedCornerShape(22.dp)),
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(7.dp)
+                            .size(34.dp)
+                            .zunoGlassSurface(RoundedCornerShape(11.dp)),
+                    ) {
+                        ZunoLogoImage(
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(4.dp),
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun rememberHomeWaveformPhase(isPlaying: Boolean): Float {
+    if (!isPlaying) return 0f
+
+    val waveformTransition = rememberInfiniteTransition(label = "zunoWaveform")
+    val waveformPhase by waveformTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 6.2831855f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "zunoWaveformPhase",
+    )
+    return waveformPhase
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.sectionSpacer(key: String) {
