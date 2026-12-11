@@ -965,6 +965,7 @@ class HomeViewModel
                     val aiContentFilterPolicy = loadAiContentFilterPolicy()
                     val nextSections =
                         YouTube.home(continuation).getOrElse { error ->
+                            if (error is CancellationException) throw error
                             Timber.w(error, "Failed to fetch the next YouTube home page")
                             return@launch
                         }
@@ -997,8 +998,8 @@ class HomeViewModel
                 } catch (e: Exception) {
                     Timber.w(e, "Unable to append the next YouTube home page")
                 } finally {
-                    isLoadingMore.value = false
                     loadMoreMutex.unlock()
+                    isLoadingMore.value = false
                 }
             }
         }
