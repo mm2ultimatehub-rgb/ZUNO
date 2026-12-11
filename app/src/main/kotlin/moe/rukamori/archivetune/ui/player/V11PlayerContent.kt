@@ -585,7 +585,7 @@ fun V11PlayerContent(
                             modifier = Modifier.weight(0.45f).fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            artwork(min(maxWidth, maxHeight) * 0.82f)
+                            artwork(min(maxWidth, maxHeight) * 0.90f)
                         }
                         BoxWithConstraints(
                             modifier = Modifier.weight(0.55f).fillMaxSize().padding(end = 24.dp),
@@ -625,7 +625,7 @@ fun V11PlayerContent(
                 ) {
                     // Match the supplied HTML cover-stage geometry.
                     // A little larger while preserving the established upper-left placement.
-                    val artSize = minOf(maxWidth * 1.07f, 448.dp)
+                    val artSize = minOf(maxWidth * 1.177f, 493.dp)
                     val coverOffsetX = -(maxWidth * 0.13f)
                     val coverOffsetY = -(maxHeight * 0.055f)
                     Box(
