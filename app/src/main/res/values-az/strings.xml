@@ -53,4 +53,19 @@
     <string name="v11_layout_studio_label">ÇALMA STUDİYASI</string>
     <string name="network_status_offline">İnternet bağlantısı yoxdur</string>
     <string name="network_status_restored">Bağlantı bərpa olundu</string>
+    <string name="about_zuno_story_title">ZUNO haqqında</string>
+    <string name="about_zuno_story_heading">Dinləmək üçün yaradılmış musiqi məkanı</string>
+    <string name="about_zuno_story_body">ZUNO musiqi kəşfini, oxutmanı, mahnı sözlərini və şəxsi kitabxananı vahid, rahat təcrübədə birləşdirir. Məqsəd sevdiyin musiqini asan tapmaq, diqqəti yayındırmadan dinləmək və musiqini həmişə yanında saxlamaqdır.</string>
+    <string name="about_feature_discovery_title">Musiqi kəşf et</string>
+    <string name="about_feature_discovery_body">Yeni buraxılışları, hitləri, janrları və əhval seçimlərini araşdır.</string>
+    <string name="about_feature_player_title">Daha yaxşı pleyer</string>
+    <string name="about_feature_player_body">Albom üzlüyü, aydın idarəetmə və axıcı dinləmə təcrübəsi.</string>
+    <string name="about_feature_lyrics_title">Mahnı sözləri</string>
+    <string name="about_feature_lyrics_body">Sinxron mahnı sözlərini izlə və rahat oxu görünüşündən istifadə et.</string>
+    <string name="about_feature_offline_title">Oflayn dinləmə</string>
+    <string name="about_feature_offline_body">Yüklədiyin mahnıları internet olmadan da dinlə.</string>
+    <string name="about_feature_ai_title">ZUNO AI</string>
+    <string name="about_feature_ai_body">Musiqi haqqında danış, əhvalına uyğun yeni mahnılar kəşf et və tövsiyələr al.</string>
+    <string name="about_feature_library_title">Musiqi kitabxanan</string>
+    <string name="about_feature_library_body">Mahnıları, albomları, pleylistləri və dinləmə tarixçəni bir yerdə saxla.</string>
 </resources>
