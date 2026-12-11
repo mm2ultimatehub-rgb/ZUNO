@@ -910,6 +910,7 @@ private fun ZunoHomeHero(
                         color = ZunoBrandColors.TextSecondary,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -926,12 +927,14 @@ private fun ZunoHomeHero(
                     }
                     .zunoGlassSurface(artworkShape),
             ) {
-                ZunoLogoImage(
-                    contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(9.dp),
-                )
+                if (artworkUrl == null) {
+                    ZunoLogoImage(
+                        contentDescription = stringResource(R.string.app_name),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(9.dp),
+                    )
+                }
                 if (artworkUrl != null) {
                     AsyncImage(
                         model = artworkUrl,
