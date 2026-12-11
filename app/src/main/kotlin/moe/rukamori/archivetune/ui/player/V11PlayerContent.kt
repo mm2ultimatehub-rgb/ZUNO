@@ -289,12 +289,12 @@ fun V11PlayerContent(
                 )
             V11PlayerLayout.MONO_ARC ->
                 V11Palette(
-                    // Reference-inspired soft graphite canvas with ink typography.
-                    field = Color(0xFFA8A8A8),
-                    onField = Color(0xFF171717),
-                    accent = Color(0xFF242424),
+                    // Pearl graphite surfaces keep the mono layout bright, layered and readable.
+                    field = Color(0xFFE7E9EC),
+                    onField = Color(0xFF202329),
+                    accent = Color(0xFF292E35),
                     onAccent = Color.White,
-                    ambient = Color(0xFFE4E4E4),
+                    ambient = Color(0xFFFAFBFC),
                 )
             V11PlayerLayout.LIQUID_WAVE ->
                 V11Palette(
@@ -442,8 +442,8 @@ fun V11PlayerContent(
         ZunoLyricsPreview(
             entries = lyricsPreviewEntries,
             activeIndex = activeLyricsIndex,
-            primaryColor = displayPalette.onField,
-            mutedColor = displayPalette.onField,
+            primaryColor = displayPalette.onField.copy(alpha = 0.96f),
+            mutedColor = displayPalette.onField.copy(alpha = 0.42f),
             emptyLabel = lyricsEmptyLabel,
             onClick = onLyricsClick,
         )
@@ -486,7 +486,7 @@ fun V11PlayerContent(
             frame = frame,
             swipeState = swipeState,
             palette = displayPalette,
-            titleStyleLevel = 0,
+            titleStyleLevel = if (centered) 1 else 0,
             onTitleClick = titleActions.onTitleClick,
             onTitleLongClick = titleActions.onCopyTitle,
             onArtistClick = titleActions.onArtistClick,
@@ -766,6 +766,12 @@ private fun V11AlternativePlayerContent(
             if (layout == V11PlayerLayout.SOFT_NEUMORPHIC) {
                 V11ContourBackdrop(palette)
             }
+            if (layout == V11PlayerLayout.MONO_ARC) {
+                V11MonoArcBackdrop(palette)
+            }
+            if (layout == V11PlayerLayout.LIQUID_WAVE) {
+                V11LiquidWaveBackdrop(palette)
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -908,11 +914,8 @@ private fun V11AlternativePlayerContent(
                         }
 
                         V11PlayerLayout.MONO_ARC -> {
-                            // Large vinyl-like artwork and open circular seek arc,
-                            // matching the supplied monochrome reference.
-                            Spacer(Modifier.height(2.dp))
-                            metadata(true)
-                            Spacer(Modifier.height(10.dp))
+                            // Let the cover lead, then keep title, transport and lyrics in one calm rhythm.
+                            V11AlternativeStyleTag(layoutTitle, palette)
                             V11CircularArtworkProgress(
                                 artworkUrl = artworkUrl,
                                 progress = progress,
@@ -926,15 +929,16 @@ private fun V11AlternativePlayerContent(
                                 onSeekFinished = onSeekFinished,
                             )
                             V11ProgressTimeLabels(currentPositionMs, durationMs, palette)
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(5.dp))
+                            metadata(true)
+                            Spacer(Modifier.height(5.dp))
                             transport(if (narrow) 58.dp else 66.dp)
                             V11AlternativeLyricsPanel(palette, lyricsPreview)
                         }
 
                         V11PlayerLayout.LIQUID_WAVE -> {
-                            // Airy white canvas, generous cover and a fine coral wave.
-                            metadata(true)
-                            Spacer(Modifier.height(18.dp))
+                            // Album first, followed by a clean title, fine wave seek and lower controls.
+                            V11AlternativeStyleTag(layoutTitle, palette)
                             V11SquareArtworkControl(
                                 artworkUrl = artworkUrl,
                                 size = artworkSize,
@@ -943,6 +947,7 @@ private fun V11AlternativePlayerContent(
                                 onPlayPause = onPlayPause,
                                 cornerRadius = 30.dp,
                             )
+                            metadata(true)
                             Spacer(Modifier.height(8.dp))
                             alternativeWaveSeekSection()
                             Spacer(Modifier.height(4.dp))
@@ -956,6 +961,74 @@ private fun V11AlternativePlayerContent(
                     toolbar(narrow)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun V11MonoArcBackdrop(palette: V11Palette) {
+    Canvas(Modifier.fillMaxSize()) {
+        val center = Offset(size.width * 0.52f, size.height * 0.36f)
+        val glowRadius = size.minDimension * 0.82f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = 0.74f), Color.Transparent),
+                center = center,
+                radius = glowRadius,
+            ),
+            radius = glowRadius,
+            center = center,
+        )
+        val stroke = Stroke(width = 1.dp.toPx())
+        for (index in 0..9) {
+            val radius = size.minDimension * (0.34f + index * 0.105f)
+            drawCircle(
+                color = palette.onField.copy(alpha = 0.034f - index * 0.0022f),
+                radius = radius,
+                center = center,
+                style = stroke,
+            )
+        }
+        drawArc(
+            color = palette.accent.copy(alpha = 0.045f),
+            startAngle = 205f,
+            sweepAngle = 130f,
+            useCenter = false,
+            topLeft = Offset(size.width * 0.05f, size.height * 0.08f),
+            size = Size(size.width * 0.9f, size.width * 0.9f),
+            style = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round),
+        )
+    }
+}
+
+@Composable
+private fun V11LiquidWaveBackdrop(palette: V11Palette) {
+    Canvas(Modifier.fillMaxSize()) {
+        val stroke = Stroke(width = 1.dp.toPx())
+        for (index in 0..10) {
+            val inset = index * 15.dp.toPx()
+            val alpha = (0.044f - index * 0.0032f).coerceAtLeast(0.010f)
+            drawOval(
+                color = palette.accent.copy(alpha = alpha),
+                topLeft = Offset(-size.width * 0.34f + inset, size.height * 0.17f + inset * 0.36f),
+                size = Size(
+                    (size.width * 1.68f - inset * 0.45f).coerceAtLeast(1f),
+                    (size.height * 0.22f + inset * 0.16f).coerceAtLeast(1f),
+                ),
+                style = stroke,
+            )
+        }
+        for (index in 0..6) {
+            val inset = index * 19.dp.toPx()
+            drawOval(
+                color = palette.ambient.copy(alpha = 0.052f - index * 0.005f),
+                topLeft = Offset(size.width * 0.53f + inset * 0.15f, size.height * 0.60f + inset * 0.16f),
+                size = Size(
+                    (size.width * 0.78f - inset * 0.18f).coerceAtLeast(1f),
+                    (size.height * 0.37f - inset * 0.22f).coerceAtLeast(1f),
+                ),
+                style = stroke,
+            )
         }
     }
 }
@@ -1211,22 +1284,6 @@ private fun V11SquareArtworkControl(
                         ),
                     ),
             )
-            Surface(
-                modifier = Modifier.size(64.dp),
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = if (isPlaying) 0.25f else 0.48f),
-                contentColor = Color.White,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.54f)),
-                shadowElevation = 12.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.play),
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
         }
     }
 }
@@ -1432,34 +1489,24 @@ private fun V11CircularArtworkProgress(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxSize(0.74f)
+                .fillMaxSize(0.78f)
                 .graphicsLayer {
                     shape = CircleShape
                     clip = true
                     shadowElevation = 18.dp.toPx()
                 }
-                .border(2.dp, Color.White.copy(alpha = 0.82f), CircleShape),
+                .border(
+                    width = 2.dp,
+                    brush = Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.96f),
+                            palette.accent.copy(alpha = 0.54f),
+                            Color.White.copy(alpha = 0.62f),
+                        ),
+                    ),
+                    shape = CircleShape,
+                ),
         )
-        Surface(
-            modifier = Modifier.size(58.dp).clickable(role = Role.Button, onClick = onPlayPause),
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = if (isPlaying) 0.22f else 0.48f),
-            contentColor = Color.White,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.48f)),
-            shadowElevation = 9.dp,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (isBuffering) {
-                    LoadingIndicator(color = Color.White, modifier = Modifier.size(25.dp))
-                } else {
-                    Icon(
-                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription = stringResource(if (isPlaying) R.string.player_pause else R.string.play),
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -2245,7 +2292,7 @@ private fun V11ReferenceTransportGroup(
     val sideSize = maxOf(height * 0.78f, 48.dp)
     val playSize = maxOf(height * 1.12f, 72.dp)
     val sideColor = when {
-        mono -> Color.Transparent
+        mono -> Color(0xFFE4E7EA)
         soft -> Color(0xFFE9DFC9)
         else -> Color.Transparent
     }
@@ -2266,11 +2313,11 @@ private fun V11ReferenceTransportGroup(
     }
     val borderColor = when {
         soft -> Color.White.copy(alpha = 0.78f)
-        mono -> Color.Transparent
+        mono -> Color.White.copy(alpha = 0.94f)
         else -> palette.accent.copy(alpha = 0.24f)
     }
-    val elevation = if (soft) 10.dp else if (mono) 0.dp else 5.dp
-    val playElevation = if (soft) 15.dp else if (mono) 9.dp else 13.dp
+    val elevation = if (soft) 10.dp else if (mono) 4.dp else 5.dp
+    val playElevation = if (soft) 15.dp else if (mono) 13.dp else 13.dp
     val playStateLabel = stringResource(
         if (isPlaying) R.string.player_state_playing else R.string.player_state_paused,
     )
@@ -2282,15 +2329,15 @@ private fun V11ReferenceTransportGroup(
         if (mono) {
             Surface(
                 modifier = Modifier
-                    .fillMaxWidth(0.82f)
-                    .height(54.dp),
+                    .fillMaxWidth(0.84f)
+                    .height(60.dp),
                 shape = CircleShape,
-                color = Color.White.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.72f)),
+                color = Color.White.copy(alpha = 0.66f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.94f)),
             ) {}
         }
         Row(
-            horizontalArrangement = Arrangement.spacedBy(if (mono) 8.dp else 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (mono) 12.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
