@@ -609,4 +609,19 @@
     <string name="v11_layout_studio_label">ÇALMA STÜDYOSU</string>
     <string name="network_status_offline">İnternet bağlantısı yok</string>
     <string name="network_status_restored">Bağlantı yeniden kuruldu</string>
+    <string name="about_zuno_story_title">ZUNO Hakkında</string>
+    <string name="about_zuno_story_heading">Dinleme deneyimi için tasarlanmış bir müzik alanı</string>
+    <string name="about_zuno_story_body">ZUNO; müzik keşfini, çalmayı, şarkı sözlerini ve kişisel kütüphaneni tek bir sade deneyimde bir araya getirir. Amacımız sevdiğin müziği kolayca bulmanı, karmaşadan uzak dinlemeni ve müziğini hep yanında tutmanı sağlamak.</string>
+    <string name="about_feature_discovery_title">Müzik keşfet</string>
+    <string name="about_feature_discovery_body">Yeni çıkanları, listeleri, türleri ve ruh hâllerini keşfet; yeni favorini bul.</string>
+    <string name="about_feature_player_title">Gelişmiş oynatıcı</string>
+    <string name="about_feature_player_body">Albüm kapağı odaklı ekran, anlaşılır kontroller ve akıcı dinleme deneyimi.</string>
+    <string name="about_feature_lyrics_title">Şarkı sözleri</string>
+    <string name="about_feature_lyrics_body">Zamanlamalı şarkı sözlerini takip et ve rahat okuma görünümünü kullan.</string>
+    <string name="about_feature_offline_title">Çevrimdışı dinleme</string>
+    <string name="about_feature_offline_body">İndirdiğin parçaları bağlantın olmadığında da dinlemeye hazır tut.</string>
+    <string name="about_feature_ai_title">ZUNO AI</string>
+    <string name="about_feature_ai_body">Müzik hakkında sohbet et, ruh hâline göre keşfet ve öneriler al.</string>
+    <string name="about_feature_library_title">Müzik kütüphanen</string>
+    <string name="about_feature_library_body">Şarkılarını, albümlerini, listelerini ve dinleme geçmişini tek yerde düzenle.</string>
 </resources>
