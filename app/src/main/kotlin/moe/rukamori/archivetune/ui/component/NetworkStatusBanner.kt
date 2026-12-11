@@ -101,8 +101,8 @@ fun NetworkStatusBanner(
     ) {
         Surface(
             shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.zunoGlassSurface(RoundedCornerShape(14.dp)),
-            color = Color.Transparent,
+            modifier = modifier.zunoGlassSurface(RoundedCornerShape(14.dp)),
+            color = visuals.containerColor.copy(alpha = 0.24f),
             contentColor = visuals.contentColor,
             shadowElevation = 8.dp,
         ) {
