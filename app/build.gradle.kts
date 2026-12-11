@@ -68,7 +68,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 183
-        versionName = "16.0.41" // Home feed, artwork and network UX refinement
+        versionName = "16.0.41" // About, player and AI experience refinement
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
