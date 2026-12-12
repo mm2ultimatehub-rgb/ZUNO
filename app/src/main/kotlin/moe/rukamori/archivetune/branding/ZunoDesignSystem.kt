@@ -28,7 +28,7 @@ object ZunoBrandColors {
     val Canvas = Color(0xFF0B1214)
     val CanvasRaised = Color(0xFF101A1C)
     val Surface = Color(0xFF142124)
-    val SurfaceRaised = Color(0xFF1B2C2E)
+    val SurfaceRaised = Color(0xFF142326)
     val Aqua = Color(0xFFA3F0F0)
     val AquaBright = Color(0xFFC4FAFA)
     val AquaDeep = Color(0xFF5C9F9F)
