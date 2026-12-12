@@ -67,8 +67,8 @@ android {
     applicationId = "com.zuno.music"
         minSdk = 26
         targetSdk = 37
-        versionCode = 184
-        versionName = "16.0.42" // Discover, Zunox, lyrics quality and Compose build fix
+        versionCode = 185
+        versionName = "16.0.43" // Matte ZUNO visual identity and shared aqua palette
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
