@@ -100,19 +100,20 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.models.MediaMetadata
 import moe.rukamori.archivetune.extensions.togglePlayPause
 import moe.rukamori.archivetune.viewmodels.ZunoxAssistantViewModel
 import moe.rukamori.archivetune.viewmodels.ZunoxMusicContext
 
-private val ZunoxBackground = Color(0xFF070D12)
-private val ZunoxSurface = Color(0xFF111D25)
-private val ZunoxSurfaceRaised = Color(0xFF172630)
+private val ZunoxBackground = ZunoBrandColors.Canvas
+private val ZunoxSurface = ZunoBrandColors.Surface
+private val ZunoxSurfaceRaised = ZunoBrandColors.SurfaceRaised
 private const val ZunoxMaxDraftLength = 4_000
-private val ZunoxAqua = Color(0xFF55D8D0)
-private val ZunoxAquaLight = Color(0xFFB8F7F5)
-private val ZunoxText = Color(0xFFF0FAFC)
-private val ZunoxMuted = Color(0xFF9BB0B9)
+private val ZunoxAqua = ZunoBrandColors.Aqua
+private val ZunoxAquaLight = ZunoBrandColors.AquaBright
+private val ZunoxText = ZunoBrandColors.TextPrimary
+private val ZunoxMuted = ZunoBrandColors.TextSecondary
 
 private data class ZunoxCopy(
     val subtitle: String,
