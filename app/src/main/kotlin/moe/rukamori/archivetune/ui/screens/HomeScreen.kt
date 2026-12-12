@@ -20,23 +20,13 @@ import moe.rukamori.archivetune.branding.ZunoMotion
 import moe.rukamori.archivetune.branding.ZunoLogoImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import kotlin.math.sin
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -63,11 +53,9 @@ import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,9 +64,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -292,7 +277,7 @@ private fun HomeStatePane(
                                 .size(112.dp)
                                 .background(
                                     color = MaterialTheme.colorScheme.secondaryContainer,
-                                    shape = MaterialShapes.Cookie9Sided.toShape(),
+                                    shape = RoundedCornerShape(28.dp),
                                 ),
                     ) {
                         Icon(
@@ -349,39 +334,7 @@ private fun HomeContent(
         uiState
             .takeIf { it.quickPicksMode == QuickPicks.QUICK_PICKS }
             ?.remoteQuickPicks
-    val primaryGlow = MaterialTheme.colorScheme.primaryContainer
-    val tertiaryGlow = MaterialTheme.colorScheme.tertiaryContainer
     Box(modifier = modifier.fillMaxSize()) {
-        if (uiState.showTonalBackdrop) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(520.dp)
-                        .align(Alignment.TopCenter)
-                        .drawWithCache {
-                            val primaryBrush =
-                                Brush.radialGradient(
-                                    0f to primaryGlow.copy(alpha = 0.55f),
-                                    1f to Color.Transparent,
-                                    center = Offset(size.width * 0.12f, size.height * 0.16f),
-                                    radius = size.height * 0.7f,
-                                )
-                            val tertiaryBrush =
-                                Brush.radialGradient(
-                                    0f to tertiaryGlow.copy(alpha = 0.42f),
-                                    1f to Color.Transparent,
-                                    center = Offset(size.width * 0.94f, size.height * 0.34f),
-                                    radius = size.height * 0.5f,
-                                )
-                            onDrawBehind {
-                                drawRect(primaryBrush)
-                                drawRect(tertiaryBrush)
-                            }
-                        },
-            )
-        }
-
         ExpressivePullToRefreshBox(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onAction(HomeAction.Refresh) },
@@ -426,19 +379,10 @@ private fun HomeContent(
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(
-                                                    Color(0xFFB8F8FF),
-                                                    Color(0xFF1689B5),
-                                                    Color(0xFF172F63),
-                                                ),
-                                            ),
-                                            RoundedCornerShape(17.dp),
-                                        ),
+                                        .background(ZunoBrandColors.Aqua.copy(alpha = 0.14f), RoundedCornerShape(16.dp)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White)
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ZunoBrandColors.AquaBright)
                                 }
                                 Column(modifier = Modifier.weight(1f).padding(start = 13.dp)) {
                                     Text(
@@ -786,113 +730,54 @@ private fun ZunoHomeHero(
     modifier: Modifier = Modifier,
 ) {
     val logoScale by animateFloatAsState(
-        targetValue = if (isPlaying) 1.09f else 1f,
+        targetValue = if (isPlaying) 1.045f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "zunoHomeLogoScale",
     )
-
-    val waveformTransition = rememberInfiniteTransition(label = "zunoWaveform")
-    val waveformPhase by waveformTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6.2831855f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "zunoWaveformPhase",
-    )
-    val title = if (isPlaying && mediaMetadata != null) {
-        mediaMetadata.title
-    } else {
-        stringResource(R.string.zuno_home_tagline)
+    val hasTrack = mediaMetadata != null
+    val eyebrow = when {
+        isPlaying && hasTrack -> stringResource(R.string.now_playing)
+        hasTrack -> stringResource(R.string.player_state_paused)
+        else -> stringResource(R.string.app_name)
     }
-    val subtitle = if (isPlaying && mediaMetadata != null) {
-        stringResource(R.string.now_playing)
-    } else {
-        stringResource(R.string.app_name)
-    }
+    val title = mediaMetadata?.title ?: stringResource(R.string.zuno_home_tagline)
+    val subtitle = mediaMetadata
+        ?.artists
+        ?.joinToString(" • ") { it.name }
+        ?.ifBlank { stringResource(R.string.explore) }
+        ?: stringResource(R.string.explore)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .height(178.dp)
-            .zunoGlassSurface(RoundedCornerShape(30.dp)),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .height(164.dp)
+            .zunoGlassSurface(RoundedCornerShape(28.dp)),
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                Brush.radialGradient(
-                    colors = listOf(
-                        ZunoBrandColors.Aqua.copy(alpha = if (isPlaying) 0.25f else 0.16f),
-                        ZunoBrandColors.AquaDeep.copy(alpha = 0.08f),
-                        Color.Transparent,
-                    ),
-                    center = Offset(size.width * 0.88f, size.height * 0.42f),
-                    radius = size.width * 0.66f,
-                ),
-            )
-            val ringRadius = size.height * 0.47f
-            val ringCenter = Offset(size.width * 0.87f, size.height * 0.52f)
-            drawCircle(
-                color = Color.White.copy(alpha = 0.055f),
-                radius = ringRadius,
-                center = ringCenter,
-                style = Stroke(width = size.height * 0.012f),
-            )
-            drawArc(
-                color = ZunoBrandColors.AquaBright.copy(alpha = if (isPlaying) 0.72f else 0.24f),
-                startAngle = waveformPhase * 57.2958f,
-                sweepAngle = if (isPlaying) 104f else 62f,
-                useCenter = false,
-                topLeft = Offset(ringCenter.x - ringRadius, ringCenter.y - ringRadius),
-                size = androidx.compose.ui.geometry.Size(ringRadius * 2f, ringRadius * 2f),
-                style = Stroke(width = size.height * 0.014f),
-            )
-            val barCount = 22
-            repeat(barCount) { index ->
-                val normalized = index / (barCount - 1f)
-                val variation = ((index * 13) % 11) / 11f
-                val pulse = ((sin((index * 0.72f + waveformPhase).toDouble()).toFloat()) + 1f) / 2f
-                val strength = if (isPlaying) 0.24f + pulse * 0.62f else 0.18f + variation * 0.30f
-                val barHeight = size.height * strength
-                val x = size.width * (0.57f + normalized * 0.38f)
-                drawRoundRect(
-                    color = ZunoBrandColors.AquaBright.copy(
-                        alpha = (0.10f + (if (isPlaying) pulse else variation) * 0.16f) * if (isPlaying) 1f else 0.72f,
-                    ),
-                    topLeft = Offset(x, size.height * 0.79f - barHeight / 2f),
-                    size = androidx.compose.ui.geometry.Size(
-                        width = size.width * 0.006f,
-                        height = barHeight,
-                    ),
-                    cornerRadius = CornerRadius(size.width * 0.008f),
-                )
-            }
-        }
-
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+                .padding(start = 20.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "ZUNO  /  MUSIC SPACE",
-                    color = ZunoBrandColors.AquaBright,
-                    style = MaterialTheme.typography.labelMedium,
+                    text = eyebrow.uppercase(),
+                    color = ZunoBrandColors.Aqua,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                 )
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 AnimatedContent(
                     targetState = title,
                     transitionSpec = {
-                        (fadeIn(tween(ZunoMotion.ContentChangeMillis)) + slideInVertically { it / 3 }) togetherWith
-                            (fadeOut(tween(ZunoMotion.ContentChangeMillis)) + slideOutVertically { -it / 3 })
+                        (fadeIn(tween(ZunoMotion.ContentChangeMillis)) + slideInVertically { it / 4 }) togetherWith
+                            (fadeOut(tween(ZunoMotion.ContentChangeMillis)) + slideOutVertically { -it / 4 })
                     },
                     label = "zunoHeroTrackTitle",
                 ) { animatedTitle ->
@@ -916,7 +801,7 @@ private fun ZunoHomeHero(
                     Text(
                         text = animatedSubtitle,
                         color = ZunoBrandColors.TextSecondary,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                     )
                 }
@@ -924,19 +809,18 @@ private fun ZunoHomeHero(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(88.dp)
+                    .size(80.dp)
                     .graphicsLayer {
                         scaleX = logoScale
                         scaleY = logoScale
-                        rotationZ = if (isPlaying) sin(waveformPhase.toDouble()).toFloat() * 1.8f else 0f
                     }
-                    .zunoGlassSurface(RoundedCornerShape(24.dp)),
+                    .zunoGlassSurface(RoundedCornerShape(22.dp)),
             ) {
                 ZunoLogoImage(
                     contentDescription = stringResource(R.string.app_name),
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(9.dp),
+                        .padding(8.dp),
                 )
             }
         }
