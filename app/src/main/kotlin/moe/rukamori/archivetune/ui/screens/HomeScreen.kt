@@ -19,6 +19,7 @@ import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.branding.ZunoMotion
 import moe.rukamori.archivetune.branding.ZunoLogoImage
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
@@ -741,11 +742,8 @@ private fun ZunoHomeHero(
         else -> stringResource(R.string.app_name)
     }
     val title = mediaMetadata?.title ?: stringResource(R.string.zuno_home_tagline)
-    val subtitle = mediaMetadata
-        ?.artists
-        ?.joinToString(" • ") { it.name }
-        ?.ifBlank { stringResource(R.string.explore) }
-        ?: stringResource(R.string.explore)
+    val artistNames = mediaMetadata?.artists?.joinToString(" • ") { it.name }.orEmpty()
+    val subtitle = if (artistNames.isNotBlank()) artistNames else stringResource(R.string.explore)
 
     Box(
         modifier = modifier
@@ -787,6 +785,7 @@ private fun ZunoHomeHero(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.height(5.dp))
@@ -803,6 +802,7 @@ private fun ZunoHomeHero(
                         color = ZunoBrandColors.TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
