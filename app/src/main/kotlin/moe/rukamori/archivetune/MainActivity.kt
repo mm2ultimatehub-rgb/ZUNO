@@ -980,7 +980,7 @@ class MainActivity : ComponentActivity() {
                                 .windowSizeClass
                                 .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
                     val useExpandedRail =
-                        !isTvDevice && LocalConfiguration.current.screenWidthDp >= 1000
+                        !isTvDevice && LocalConfiguration.current.screenWidthDp >= 840
 
                     DisposableEffect(navController) {
                         this@MainActivity.navController = navController
