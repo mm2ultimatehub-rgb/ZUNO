@@ -68,7 +68,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 184
-        versionName = "16.0.42" // Discover, Zunox and lyrics quality pass
+        versionName = "16.0.42" // Discover, Zunox, lyrics quality and Compose build fix
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
