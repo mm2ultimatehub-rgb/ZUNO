@@ -47,8 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -73,11 +71,9 @@ import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.branding.ZunoLogoImage
 import moe.rukamori.archivetune.branding.zunoGlassSurface
 import moe.rukamori.archivetune.R
-import moe.rukamori.archivetune.constants.DisableBlurKey
 import moe.rukamori.archivetune.repository.moodAndGenresArtworkKey
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerHost
 import moe.rukamori.archivetune.ui.component.shimmer.TextPlaceholder
-import moe.rukamori.archivetune.utils.rememberPreference
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryScreenState
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryTab
 import moe.rukamori.archivetune.viewmodels.SearchDiscoveryViewModel
@@ -96,9 +92,6 @@ fun SearchScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val layoutDirection = LocalLayoutDirection.current
     val playerPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues()
-    val (disableBlur) = rememberPreference(DisableBlurKey, false)
-    val tonalStart = MaterialTheme.colorScheme.primaryContainer
-    val tonalMiddle = MaterialTheme.colorScheme.secondaryContainer
     val gridState = rememberLazyStaggeredGridState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val scrollToTop =
@@ -161,25 +154,6 @@ fun SearchScreen(
             } else {
                 ((availableWidth.value + 8f) / 168f).toInt().coerceAtLeast(2)
             }
-
-        if (!disableBlur) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(430.dp)
-                        .align(Alignment.TopCenter)
-                        .drawWithCache {
-                            val brush =
-                                Brush.verticalGradient(
-                                    0f to tonalStart.copy(alpha = 0.30f),
-                                    0.42f to tonalMiddle.copy(alpha = 0.14f),
-                                    1f to Color.Transparent,
-                                )
-                            onDrawBehind { drawRect(brush) }
-                        },
-            )
-        }
 
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Fixed(columnCount),
