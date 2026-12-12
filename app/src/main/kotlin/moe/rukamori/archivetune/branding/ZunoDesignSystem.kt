@@ -11,8 +11,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -25,72 +23,35 @@ object ZunoMotion {
     const val EmphasisMillis = 520
 }
 
-/**
- * Core visual tokens for ZUNO's own dark, aquatic identity.
- * Keep brand accents stable; album art may influence ambience, never the brand color.
- */
+/** Core visual tokens for ZUNO's quiet, dark-aqua identity. */
 object ZunoBrandColors {
-    val Canvas = Color(0xFF050B0D)
-    val CanvasRaised = Color(0xFF0A1417)
-    val Surface = Color(0xFF101D20)
-    val SurfaceRaised = Color(0xFF16272A)
-    val Aqua = Color(0xFF4EDBD2)
-    val AquaBright = Color(0xFF9AFFF5)
-    val AquaDeep = Color(0xFF147F80)
-    val AquaSoft = Color(0xFF2FAEAA)
-    val AquaGlow = Color(0x664EDBD2)
-    val TextPrimary = Color(0xFFEAF8F6)
-    val TextSecondary = Color(0xFF9CB7B5)
-    val Hairline = Color(0xFF3B6768)
-    val GlassHighlight = Color(0x55FFFFFF)
+    val Canvas = Color(0xFF0B1214)
+    val CanvasRaised = Color(0xFF101A1C)
+    val Surface = Color(0xFF142124)
+    val SurfaceRaised = Color(0xFF142326)
+    val Aqua = Color(0xFFA3F0F0)
+    val AquaBright = Color(0xFFC4FAFA)
+    val AquaDeep = Color(0xFF5C9F9F)
+    val AquaSoft = Color(0xFF7BC8C6)
+    val AquaGlow = Color(0x33A3F0F0)
+    val TextPrimary = Color(0xFFE6F2F2)
+    val TextSecondary = Color(0xFF84A0A0)
+    val Hairline = Color(0xFF1B2C2E)
+    val GlassHighlight = Color(0x22FFFFFF)
 }
 
 /**
- * A restrained glass treatment used by ZUNO surfaces.
- * The tint and outline remain subtle so artwork and text stay in focus.
+ * A restrained, flat surface for ZUNO cards and controls.
+ * No blur, gradient or shadow: contrast comes from solid color and a hairline border.
  */
 fun Modifier.zunoGlassSurface(
-    shape: Shape = RoundedCornerShape(28.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
 ): Modifier =
     this
         .clip(shape)
-        .background(
-            Brush.linearGradient(
-                colors = listOf(
-                    Color(0xF01B3437),
-                    Color(0xE60D1B1E),
-                    Color(0xF0122427),
-                ),
-            ),
-        )
-        .drawWithCache {
-            val topSheen = Brush.linearGradient(
-                colors = listOf(
-                    ZunoBrandColors.GlassHighlight,
-                    Color.Transparent,
-                    ZunoBrandColors.Aqua.copy(alpha = 0.035f),
-                ),
-                start = androidx.compose.ui.geometry.Offset.Zero,
-                end = androidx.compose.ui.geometry.Offset(size.width, size.height),
-            )
-            val lowerGlow = Brush.radialGradient(
-                colors = listOf(ZunoBrandColors.AquaGlow, Color.Transparent),
-                center = androidx.compose.ui.geometry.Offset(size.width * 0.92f, size.height * 1.08f),
-                radius = size.maxDimension * 0.82f,
-            )
-            onDrawBehind {
-                drawRect(topSheen)
-                drawRect(lowerGlow)
-            }
-        }
+        .background(ZunoBrandColors.SurfaceRaised)
         .border(
             width = 1.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.34f),
-                    ZunoBrandColors.Aqua.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.06f),
-                ),
-            ),
+            color = ZunoBrandColors.Hairline,
             shape = shape,
         )
