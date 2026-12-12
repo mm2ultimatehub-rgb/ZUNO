@@ -176,10 +176,10 @@ fun HomeCategoryChips(
                 onCheckedChange = { onChipSelected(chip) },
                 colors =
                     ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        checkedContainerColor = MaterialTheme.colorScheme.primary,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = ZunoBrandColors.SurfaceRaised,
+                        contentColor = ZunoBrandColors.TextSecondary,
+                        checkedContainerColor = ZunoBrandColors.Aqua,
+                        checkedContentColor = ZunoBrandColors.Canvas,
                     ),
                 elevation = null,
             ) {
@@ -244,7 +244,7 @@ fun HomeSectionHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = ZunoBrandColors.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
