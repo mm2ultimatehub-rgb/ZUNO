@@ -293,6 +293,7 @@ import moe.rukamori.archivetune.ui.component.StarDialog
 import moe.rukamori.archivetune.ui.component.TopAppBarOverflowMenu
 import moe.rukamori.archivetune.ui.component.TopSearch
 import moe.rukamori.archivetune.ui.component.TvNavigationRail
+import moe.rukamori.archivetune.ui.component.ZunoExpandedNavigationRail
 import moe.rukamori.archivetune.ui.component.WhatsNewDialog
 import moe.rukamori.archivetune.ui.component.rememberBottomSheetState
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerTheme
@@ -977,6 +978,11 @@ class MainActivity : ComponentActivity() {
                             currentWindowAdaptiveInfo()
                                 .windowSizeClass
                                 .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+                    val useExpandedRail =
+                        !isTvDevice &&
+                            currentWindowAdaptiveInfo()
+                                .windowSizeClass
+                                .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
 
                     DisposableEffect(navController) {
                         this@MainActivity.navController = navController
@@ -1811,6 +1817,26 @@ class MainActivity : ComponentActivity() {
                                                     return@TvNavigationRail
                                                 }
                                                 handlePrimaryNavigationClick(screen, isSelected)
+                                            },
+                                        )
+                                    } else if (useExpandedRail) {
+                                        val selectedMainRoute =
+                                            navigationItems.firstOrNull { screen ->
+                                                navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                            }?.route
+                                        ZunoExpandedNavigationRail(
+                                            items = navigationItems,
+                                            selectedItemRoute = selectedMainRoute,
+                                            onItemClick = { screen ->
+                                                val isSelected =
+                                                    navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                                val wasPlayerActive = playerBottomSheetState.isExpandedOrExpanding
+                                                if (wasPlayerActive) {
+                                                    playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
+                                                }
+                                                if (!wasPlayerActive || !isSelected) {
+                                                    handlePrimaryNavigationClick(screen, isSelected)
+                                                }
                                             },
                                         )
                                     } else {
