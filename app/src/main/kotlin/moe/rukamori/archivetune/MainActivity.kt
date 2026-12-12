@@ -1779,7 +1779,7 @@ class MainActivity : ComponentActivity() {
                                     visible =
                                         useRail &&
                                             shouldShowNavigationBar &&
-                                            (isTvDevice || !playerBottomSheetState.isExpandedOrExpanding),
+                                            (isTvDevice || useExpandedRail || !playerBottomSheetState.isExpandedOrExpanding),
                                     enter = fadeIn(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 150)),
                                     exit = fadeOut(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 100)),
                                 ) {
