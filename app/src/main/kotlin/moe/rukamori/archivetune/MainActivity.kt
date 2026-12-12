@@ -138,6 +138,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -293,6 +294,7 @@ import moe.rukamori.archivetune.ui.component.StarDialog
 import moe.rukamori.archivetune.ui.component.TopAppBarOverflowMenu
 import moe.rukamori.archivetune.ui.component.TopSearch
 import moe.rukamori.archivetune.ui.component.TvNavigationRail
+import moe.rukamori.archivetune.ui.component.ZunoExpandedNavigationRail
 import moe.rukamori.archivetune.ui.component.WhatsNewDialog
 import moe.rukamori.archivetune.ui.component.rememberBottomSheetState
 import moe.rukamori.archivetune.ui.component.shimmer.ShimmerTheme
@@ -977,6 +979,8 @@ class MainActivity : ComponentActivity() {
                             currentWindowAdaptiveInfo()
                                 .windowSizeClass
                                 .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+                    val useExpandedRail =
+                        !isTvDevice && LocalConfiguration.current.screenWidthDp >= 840
 
                     DisposableEffect(navController) {
                         this@MainActivity.navController = navController
@@ -1775,7 +1779,7 @@ class MainActivity : ComponentActivity() {
                                     visible =
                                         useRail &&
                                             shouldShowNavigationBar &&
-                                            (isTvDevice || !playerBottomSheetState.isExpandedOrExpanding),
+                                            (isTvDevice || useExpandedRail || !playerBottomSheetState.isExpandedOrExpanding),
                                     enter = fadeIn(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 150)),
                                     exit = fadeOut(animationSpec = tween(durationMillis = if (disableAnimations) 0 else 100)),
                                 ) {
@@ -1811,6 +1815,26 @@ class MainActivity : ComponentActivity() {
                                                     return@TvNavigationRail
                                                 }
                                                 handlePrimaryNavigationClick(screen, isSelected)
+                                            },
+                                        )
+                                    } else if (useExpandedRail) {
+                                        val selectedMainRoute =
+                                            navigationItems.firstOrNull { screen ->
+                                                navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                            }?.route
+                                        ZunoExpandedNavigationRail(
+                                            items = navigationItems,
+                                            selectedItemRoute = selectedMainRoute,
+                                            onItemClick = { screen ->
+                                                val isSelected =
+                                                    navBackStackEntry?.destination?.hierarchy?.any { it.route == screen.route } == true
+                                                val wasPlayerActive = playerBottomSheetState.isExpandedOrExpanding
+                                                if (wasPlayerActive) {
+                                                    playerBottomSheetState.collapse(if (disableAnimations) snap() else spring())
+                                                }
+                                                if (!wasPlayerActive || !isSelected) {
+                                                    handlePrimaryNavigationClick(screen, isSelected)
+                                                }
                                             },
                                         )
                                     } else {
