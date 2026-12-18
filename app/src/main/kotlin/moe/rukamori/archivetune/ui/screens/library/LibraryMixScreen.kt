@@ -41,6 +41,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -88,6 +89,7 @@ import kotlinx.coroutines.launch
 import moe.rukamori.archivetune.LocalDatabase
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 import moe.rukamori.archivetune.R
 import moe.rukamori.archivetune.constants.LibraryFilter
 import moe.rukamori.archivetune.db.entities.Album
@@ -480,14 +482,14 @@ private fun LibraryQuickAccessBento(
                     title = stringResource(R.string.offline_shortcut),
                     subtitle = stringResource(R.string.downloaded_desc),
                     iconRes = R.drawable.offline,
-                    accent = MaterialTheme.colorScheme.secondary,
+                    accent = ZunoBrandColors.Aqua,
                     onClick = onOpenDownloaded,
                 )
                 QuickAccessTile(
                     title = stringResource(R.string.cached),
                     subtitle = stringResource(R.string.instant_playback),
                     iconRes = R.drawable.cached,
-                    accent = MaterialTheme.colorScheme.tertiary,
+                    accent = ZunoBrandColors.AquaDeep,
                     onClick = onOpenCached,
                 )
             }
@@ -500,7 +502,7 @@ private fun LibraryQuickAccessBento(
                 title = stringResource(R.string.local_files),
                 subtitle = stringResource(R.string.on_device),
                 iconRes = R.drawable.snippet_folder,
-                accent = MaterialTheme.colorScheme.secondary,
+                accent = ZunoBrandColors.Aqua,
                 onClick = onOpenLocal,
                 modifier = Modifier.weight(1f),
             )
@@ -508,7 +510,7 @@ private fun LibraryQuickAccessBento(
                 title = "${stringResource(R.string.my_top)} $topSize",
                 subtitle = stringResource(R.string.all_time),
                 iconRes = R.drawable.trending_up,
-                accent = MaterialTheme.colorScheme.tertiary,
+                accent = ZunoBrandColors.AquaDeep,
                 onClick = onOpenTop,
                 modifier = Modifier.weight(1f),
             )
@@ -525,17 +527,25 @@ private fun LikedSongsTile(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberLibraryPressScale(interactionSource)
+    val tileShape = RoundedCornerShape(
+        topStart = 28.dp,
+        topEnd = 12.dp,
+        bottomEnd = 28.dp,
+        bottomStart = 12.dp,
+    )
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = tileShape,
+        color = ZunoBrandColors.Surface,
+        contentColor = ZunoBrandColors.TextPrimary,
         modifier =
-            modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
+            modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.58f), tileShape),
     ) {
         Column(
             modifier =
@@ -548,13 +558,14 @@ private fun LikedSongsTile(
                 modifier =
                     Modifier
                         .size(52.dp)
-                        .background(MaterialTheme.colorScheme.primary, iconShape),
+                        .background(ZunoBrandColors.Aqua.copy(alpha = 0.16f), iconShape)
+                        .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.58f), iconShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.favorite),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = ZunoBrandColors.AquaBright,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -587,19 +598,27 @@ private fun QuickAccessTile(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberLibraryPressScale(interactionSource)
+    val tileShape = RoundedCornerShape(
+        topStart = 18.dp,
+        topEnd = 8.dp,
+        bottomEnd = 18.dp,
+        bottomStart = 8.dp,
+    )
+    val iconShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
         onClick = onClick,
         interactionSource = interactionSource,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        shape = tileShape,
+        color = ZunoBrandColors.CanvasRaised,
+        contentColor = ZunoBrandColors.TextPrimary,
         modifier =
             modifier
                 .fillMaxWidth()
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                },
+                }
+                .border(1.dp, ZunoBrandColors.Hairline, tileShape),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
@@ -609,7 +628,8 @@ private fun QuickAccessTile(
                 modifier =
                     Modifier
                         .size(40.dp)
-                        .background(accent.copy(alpha = 0.16f), CircleShape),
+                        .background(accent.copy(alpha = 0.16f), iconShape)
+                        .border(1.dp, accent.copy(alpha = 0.54f), iconShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -630,7 +650,7 @@ private fun QuickAccessTile(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ZunoBrandColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -647,17 +667,20 @@ private fun MostPlayedAlbumSpotlight(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor =
-        rememberArtworkCardColor(
-            thumbnailUrl = album.thumbnailUrl,
-            fallbackColor = MaterialTheme.colorScheme.surfaceContainer,
-        )
+    val spotlightShape = RoundedCornerShape(
+        topStart = 28.dp,
+        topEnd = 12.dp,
+        bottomEnd = 28.dp,
+        bottomStart = 12.dp,
+    )
     Surface(
         onClick = onOpenAlbum,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.fillMaxWidth(),
+        shape = spotlightShape,
+        color = ZunoBrandColors.Surface,
+        contentColor = ZunoBrandColors.TextPrimary,
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.58f), spotlightShape),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -667,7 +690,7 @@ private fun MostPlayedAlbumSpotlight(
                 thumbnailUrl = album.thumbnailUrl,
                 isActive = false,
                 isPlaying = false,
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialShapes.Cookie9Sided.toShape(),
                 contentScale = ContentScale.Crop,
                 showPlaceholder = true,
                 placeholderIconRes = R.drawable.album,
@@ -680,13 +703,13 @@ private fun MostPlayedAlbumSpotlight(
                     modifier =
                         Modifier
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(ZunoBrandColors.Aqua)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.star),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = ZunoBrandColors.Canvas,
                         modifier = Modifier.size(12.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
