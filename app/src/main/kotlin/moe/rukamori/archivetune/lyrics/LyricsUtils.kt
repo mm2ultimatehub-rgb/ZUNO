@@ -846,7 +846,7 @@ object LyricsUtils {
     fun findCurrentLineIndex(
         lines: List<LyricsEntry>,
         position: Long,
-        leadMs: Long = 300L,
+        leadMs: Long = 0L,
     ): Int {
         if (lines.isEmpty()) return -1
 

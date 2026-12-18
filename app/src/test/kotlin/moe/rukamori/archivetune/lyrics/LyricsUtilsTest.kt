@@ -38,6 +38,17 @@ class LyricsUtilsTest {
     }
 
     @Test
+    fun findCurrentLineIndexUsesSourceTimestampWithoutAnImplicitLead() {
+        val lines = listOf(
+            LyricsEntry(time = 1_000L, text = "First line"),
+            LyricsEntry(time = 2_000L, text = "Second line"),
+        )
+
+        assertEquals(0, LyricsUtils.findCurrentLineIndex(lines, 1_999L))
+        assertEquals(1, LyricsUtils.findCurrentLineIndex(lines, 2_000L))
+    }
+
+    @Test
     fun parseLyricsPreservesLyricsWhenPrecededByEmptyLineAtSameTimestamp() {
         val lrc =
             """

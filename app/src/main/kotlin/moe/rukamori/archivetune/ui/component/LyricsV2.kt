@@ -143,8 +143,8 @@ import kotlin.math.roundToLong
 // Constants
 // ──────────────────────────────────────────────────────────────────────
 
-/** Lead time offset for LRC-style line-synced lyrics (ms). */
-private const val LRC_LEAD_MS = 300L
+/** Use provider timestamps directly; per-song user offset remains available. */
+private const val LRC_LEAD_MS = 0L
 
 /** Lead time offset for word-synced lyrics (ms). */
 private const val WORD_SYNC_LEAD_MS = 0L

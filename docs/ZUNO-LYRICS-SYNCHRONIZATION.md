@@ -34,11 +34,7 @@ Kullanıcı slider'ı sürüklerken gerçek oynatma saati ilerletilmez; önizlen
 
 Hazırlanan her senkron satır başlangıç ve bitiş milisaniyelerini taşır. LRC/QRC gibi satır senkronlu biçimlerde aktif satır bu aralıklarla belirlenir. Kelime zaman damgası içeren kaynaklarda her kelimenin başlangıç/bitişi de korunur; böylece vurgunun satır boyunca kelime kelime ilerlemesi mümkündür.
 
-ZUNO mevcut kodunda iki başlangıç telafisi kullanır:
-- TTML ve kelime senkronlu kaynaklar: 0 ms.
-- Sadece satır senkronu sağlayan LRC/QRC kaynakları: 300 ms.
-
-Kullanıcının senkron ayarı ayrıca eklenir. Düz metin sözlerde zaman damgası yoktur; bu nedenle otomatik satır/kelime senkronu yapılamaz.
+ZUNO zaman damgalı kaynaklarda artık sabit bir başlangıç öne alma uygulamaz; LRC, QRC, YRC ve TTML zamanları doğrudan oynatıcı konumuyla karşılaştırılır. Böylece kaynağın kendi zaman damgalarına fazladan 300 ms eklenmez. Kullanıcının global veya parça bazlı senkron ayarı bu temel konumun üzerine ayrıca uygulanır. Düz metin sözlerde zaman damgası yoktur; bu nedenle otomatik satır/kelime senkronu yapılamaz.
 
 ## 4. ZUNO şarkı sözlerini nereden buluyor?
 
