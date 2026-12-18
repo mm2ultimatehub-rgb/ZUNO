@@ -716,7 +716,7 @@ private fun MostPlayedAlbumSpotlight(
                     Text(
                         text = stringResource(R.string.most_played_badge),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = ZunoBrandColors.Canvas,
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -729,7 +729,7 @@ private fun MostPlayedAlbumSpotlight(
                 Text(
                     text = pluralStringResource(R.plurals.n_song, album.trackCount, album.trackCount),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = ZunoBrandColors.TextSecondary,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -777,6 +777,12 @@ private fun RecentSongCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberLibraryPressScale(interactionSource)
+    val cardShape = RoundedCornerShape(
+        topStart = 20.dp,
+        topEnd = 8.dp,
+        bottomEnd = 20.dp,
+        bottomStart = 8.dp,
+    )
     Column(
         modifier =
             Modifier
@@ -784,7 +790,12 @@ private fun RecentSongCard(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }.clip(MaterialTheme.shapes.large)
+                }.clip(cardShape)
+                .border(
+                    1.dp,
+                    if (isActive) ZunoBrandColors.AquaDeep else ZunoBrandColors.Hairline,
+                    cardShape,
+                )
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
@@ -804,7 +815,7 @@ private fun RecentSongCard(
         Text(
             text = title,
             style = if (isActive) MaterialTheme.typography.titleSmallEmphasized else MaterialTheme.typography.titleSmall,
-            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = if (isActive) ZunoBrandColors.AquaBright else ZunoBrandColors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = LibraryGridCardTextInset),
@@ -812,7 +823,7 @@ private fun RecentSongCard(
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = ZunoBrandColors.TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = LibraryGridCardTextInset),
@@ -832,6 +843,8 @@ private fun LibraryMixArtworkCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberLibraryPressScale(interactionSource)
+    val cardShape = libraryGridCardShape()
+    val artworkShape = MaterialShapes.Cookie9Sided.toShape()
     Column(
         modifier =
             modifier
@@ -839,7 +852,8 @@ private fun LibraryMixArtworkCard(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }.clip(libraryGridCardShape())
+                }.clip(cardShape)
+                .border(1.dp, ZunoBrandColors.Hairline, cardShape)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
@@ -850,12 +864,14 @@ private fun LibraryMixArtworkCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1f),
+                    .aspectRatio(1f)
+                    .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.6f), artworkShape)
+                    .padding(3.dp),
         ) {
             LibraryArtworkMosaic(
                 artworkUrls = artworkUrls,
                 fallbackIconRes = fallbackIconRes,
-                shape = MaterialTheme.shapes.extraLarge,
+                shape = artworkShape,
                 modifier = Modifier.fillMaxSize(),
             )
             FilledIconButton(
