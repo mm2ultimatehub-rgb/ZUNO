@@ -37,8 +37,8 @@ object LyricsUtils {
     private val WHITESPACE_REGEX = "\\s+".toRegex()
     private val ENHANCED_LRC_WORD_TIME_REGEX = Regex("""<(\d{1,3}):(\d{2})(?:[.:](\d{2,3}))?>""")
     private val INLINE_MILLISECONDS_TIME_REGEX = Regex("""<\d{1,8}(?:,\d{1,8})?>""")
-    private val YRC_LINE_REGEX = Regex("""\[(\d{1,8}),\d{1,8}\](.*)""")
-    private val YRC_WORD_TIME_REGEX = Regex("""\(\d{1,8},\d{1,8}(?:,\d{1,8})?\)""")
+    private val YRC_LINE_REGEX = Regex("""\[(\d{1,8}),(\d{1,8})\](.*)""")
+    private val YRC_WORD_TIME_REGEX = Regex("""\((\d{1,8}),(\d{1,8})(?:,(\d{1,8}))?\)""")
     private val TTML_SPAN_REGEX =
         Regex(
             pattern = """<span\b[^>]*>""",
@@ -416,7 +416,9 @@ object LyricsUtils {
             }
         }
 
-        return normalized.lineSequence().any(::hasEnhancedLrcWordTimings)
+        return normalized.lineSequence().any { line ->
+            hasEnhancedLrcWordTimings(line) || hasYrcWordTimings(line)
+        }
     }
 
     fun parseTtml(
@@ -710,6 +712,11 @@ object LyricsUtils {
         }
     }
 
+    private fun hasYrcWordTimings(line: String): Boolean {
+        val matchResult = YRC_LINE_REGEX.matchEntire(line.trim()) ?: return false
+        return YRC_WORD_TIME_REGEX.containsMatchIn(matchResult.groupValues[3])
+    }
+
     private fun hasEnhancedLrcWordTimings(line: String): Boolean {
         val matchResult = LINE_REGEX.matchEntire(line.trim()) ?: return false
         val content = matchResult.groupValues[3]
@@ -755,13 +762,41 @@ object LyricsUtils {
     }
 
     private fun parseMillisecondsSyncedLine(line: String): List<LyricsEntry>? {
-        if (line.isEmpty()) {
-            return null
-        }
+        if (line.isEmpty()) return null
         val matchResult = YRC_LINE_REGEX.matchEntire(line.trim()) ?: return null
         val time = matchResult.groupValues[1].toLongOrNull() ?: return null
-        val text = cleanInlineWordTimingText(matchResult.groupValues[2])
-        return listOf(LyricsEntry(time, text))
+        val duration = matchResult.groupValues[2].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
+        val rawContent = matchResult.groupValues[3]
+        val timingMatches = YRC_WORD_TIME_REGEX.findAll(rawContent).toList()
+        val words = timingMatches.mapIndexedNotNull { index, timingMatch ->
+            val startMs = timingMatch.groupValues[1].toLongOrNull() ?: return@mapIndexedNotNull null
+            val durationMs = timingMatch.groupValues[2].toLongOrNull()?.coerceAtLeast(0L)
+                ?: return@mapIndexedNotNull null
+            val textStart = timingMatch.range.last + 1
+            val textEnd = timingMatches.getOrNull(index + 1)?.range?.first ?: rawContent.length
+            val wordText = buildString {
+                if (index == 0 && timingMatch.range.first > 0) {
+                    append(rawContent.substring(0, timingMatch.range.first))
+                }
+                append(rawContent.substring(textStart, textEnd))
+            }
+            if (wordText.isBlank()) return@mapIndexedNotNull null
+            WordTimestamp(
+                text = wordText,
+                startTime = startMs / MILLIS_PER_SECOND,
+                endTime = (startMs + durationMs.coerceAtLeast(1L)) / MILLIS_PER_SECOND,
+            )
+        }
+        val text = cleanInlineWordTimingText(rawContent)
+        if (text.isEmpty()) return null
+        return listOf(
+            LyricsEntry(
+                time = time,
+                text = text,
+                words = words.takeIf { it.isNotEmpty() },
+                durationMs = duration,
+            ),
+        )
     }
 
     private fun mergeLineSyncedTranslations(entries: List<LyricsEntry>): List<LyricsEntry> {
@@ -811,7 +846,7 @@ object LyricsUtils {
     fun findCurrentLineIndex(
         lines: List<LyricsEntry>,
         position: Long,
-        leadMs: Long = 300L,
+        leadMs: Long = 0L,
     ): Int {
         if (lines.isEmpty()) return -1
 

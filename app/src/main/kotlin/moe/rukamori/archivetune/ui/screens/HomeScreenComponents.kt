@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -49,6 +50,7 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -610,6 +612,11 @@ private fun CarouselItemScope.QuickPickHeroCard(
             Modifier
                 .fillMaxSize()
                 .maskClip(MaterialTheme.shapes.extraLarge)
+                .border(
+                    width = if (isActive) 1.5.dp else 1.dp,
+                    color = if (isActive) ZunoBrandColors.Aqua else ZunoBrandColors.Hairline,
+                    shape = MaterialTheme.shapes.extraLarge,
+                )
                 .focusable()
                 .combinedClickable(
                     onClick = onClick,
@@ -733,10 +740,19 @@ private fun <T : Any> SongStackShelf(
                 key = { stack -> key(stack.first()) },
                 contentType = { "song_stack" },
             ) { stack ->
+                val stackShape = RoundedCornerShape(
+                    topStart = 24.dp,
+                    topEnd = 10.dp,
+                    bottomEnd = 24.dp,
+                    bottomStart = 10.dp,
+                )
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    modifier = Modifier.width(stackWidth),
+                    color = ZunoBrandColors.Surface,
+                    contentColor = ZunoBrandColors.TextPrimary,
+                    shape = stackShape,
+                    modifier = Modifier
+                        .width(stackWidth)
+                        .border(1.dp, ZunoBrandColors.Hairline, stackShape),
                 ) {
                     Column(modifier = Modifier.padding(vertical = 8.dp)) {
                         stack.forEach { item -> itemContent(item) }

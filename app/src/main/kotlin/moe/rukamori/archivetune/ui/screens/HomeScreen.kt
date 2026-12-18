@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.BackHandler
@@ -29,6 +30,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -55,8 +57,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,9 +68,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -78,6 +84,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.CoroutineScope
+import coil3.compose.AsyncImage
 import moe.rukamori.archivetune.LocalPlayerAwareWindowInsets
 import moe.rukamori.archivetune.LocalPlayerConnection
 import moe.rukamori.archivetune.R
@@ -730,10 +737,10 @@ private fun ZunoHomeHero(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val logoScale by animateFloatAsState(
+    val artworkScale by animateFloatAsState(
         targetValue = if (isPlaying) 1.045f else 1f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "zunoHomeLogoScale",
+        label = "zunoHomeArtworkScale",
     )
     val hasTrack = mediaMetadata != null
     val eyebrow = when {
@@ -744,32 +751,60 @@ private fun ZunoHomeHero(
     val title = mediaMetadata?.title ?: stringResource(R.string.zuno_home_tagline)
     val artistNames = mediaMetadata?.artists?.joinToString(" • ") { it.name }.orEmpty()
     val subtitle = if (artistNames.isNotBlank()) artistNames else stringResource(R.string.explore)
+    val heroShape = RoundedCornerShape(
+        topStart = 30.dp,
+        topEnd = 12.dp,
+        bottomEnd = 30.dp,
+        bottomStart = 12.dp,
+    )
+    val artworkShape = MaterialShapes.Cookie9Sided.toShape()
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(164.dp)
-            .zunoGlassSurface(RoundedCornerShape(28.dp)),
+            .height(184.dp)
+            .clip(heroShape)
+            .background(ZunoBrandColors.CanvasRaised)
+            .border(1.dp, ZunoBrandColors.Hairline, heroShape),
     ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(132.dp)
+                .graphicsLayer { rotationZ = 18f }
+                .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.28f), artworkShape),
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 20.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
+                .padding(start = 18.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = eyebrow.uppercase(),
-                    color = ZunoBrandColors.Aqua,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .background(
+                                if (isPlaying) ZunoBrandColors.AquaBright else ZunoBrandColors.AquaDeep,
+                                CircleShape,
+                            ),
+                    )
+                    Text(
+                        text = eyebrow.uppercase(),
+                        color = ZunoBrandColors.Aqua,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 7.dp),
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 AnimatedContent(
                     targetState = title,
@@ -805,23 +840,88 @@ private fun ZunoHomeHero(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                Spacer(Modifier.height(13.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(34.dp)
+                            .height(3.dp)
+                            .background(ZunoBrandColors.Aqua, RoundedCornerShape(3.dp)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(1.dp)
+                            .background(ZunoBrandColors.Hairline),
+                    )
+                    Text(
+                        text = "ZUNO",
+                        color = ZunoBrandColors.TextSecondary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
+
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(112.dp)
                     .graphicsLayer {
-                        scaleX = logoScale
-                        scaleY = logoScale
-                    }
-                    .zunoGlassSurface(RoundedCornerShape(22.dp)),
+                        scaleX = artworkScale
+                        scaleY = artworkScale
+                    },
             ) {
-                ZunoLogoImage(
-                    contentDescription = stringResource(R.string.app_name),
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(8.dp),
+                        .size(108.dp)
+                        .graphicsLayer { rotationZ = -8f }
+                        .border(1.dp, ZunoBrandColors.AquaDeep, artworkShape),
                 )
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(artworkShape)
+                        .background(ZunoBrandColors.Surface)
+                        .border(2.dp, ZunoBrandColors.Aqua.copy(alpha = 0.82f), artworkShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val artworkUrl = mediaMetadata?.thumbnailUrl
+                    if (artworkUrl != null) {
+                        AsyncImage(
+                            model = artworkUrl,
+                            contentDescription = stringResource(R.string.now_playing),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        ZunoLogoImage(
+                            contentDescription = stringResource(R.string.app_name),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(12.dp),
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(25.dp)
+                        .clip(CircleShape)
+                        .background(ZunoBrandColors.Aqua),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.graphic_eq),
+                        contentDescription = null,
+                        tint = ZunoBrandColors.Canvas,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
             }
         }
     }

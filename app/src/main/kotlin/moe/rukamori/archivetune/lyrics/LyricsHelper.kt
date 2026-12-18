@@ -311,6 +311,13 @@ class LyricsHelper
                                         index = index,
                                         result = provider.toLyricsResult(outcome.lyrics),
                                         quality = lyricsQuality(outcome.lyrics.lyrics),
+                                        matchScore = LyricsMatchScorer.score(
+                                            requestedTitle = request.title,
+                                            requestedArtists = request.artists,
+                                            requestedAlbum = request.album,
+                                            requestedDurationSeconds = request.duration,
+                                            lyrics = outcome.lyrics.lyrics,
+                                        ),
                                     )
                                 }
                             }
@@ -344,12 +351,16 @@ class LyricsHelper
                     pending.remove(finished)
                     if (result != null) {
                         val previous = best
-                        if (previous == null || result.quality > previous.quality ||
-                            (result.quality == previous.quality && result.index < previous.index)
+                        if (previous == null ||
+                            result.matchScore > previous.matchScore ||
+                            (result.matchScore == previous.matchScore && result.quality > previous.quality) ||
+                            (result.matchScore == previous.matchScore &&
+                                result.quality == previous.quality && result.index < previous.index)
                         ) {
                             best = result
                         }
-                        val grace = if (best?.quality == WORD_SYNCED_QUALITY) {
+                        // Give untagged providers a little longer to return a better metadata match.
+                        val grace = if (best?.matchScore?.let { it >= LyricsMatchScorer.STRONG_MATCH_SCORE } == true) {
                             PROVIDER_PRIORITY_GRACE_MS
                         } else {
                             QUALITY_GRACE_MS
@@ -357,7 +368,8 @@ class LyricsHelper
                         deadline = minOf(deadline, SystemClock.elapsedRealtime() + grace)
                     }
                     val selected = best
-                    if (selected?.quality == WORD_SYNCED_QUALITY &&
+                    if (selected?.matchScore?.let { it >= LyricsMatchScorer.STRONG_MATCH_SCORE } == true &&
+                        selected.quality == WORD_SYNCED_QUALITY &&
                         (0 until selected.index).all { completed[it] }
                     ) break
                 }
@@ -515,6 +527,7 @@ class LyricsHelper
             val index: Int,
             val result: LyricsResult,
             val quality: Int,
+            val matchScore: Int,
         )
 
         companion object {
