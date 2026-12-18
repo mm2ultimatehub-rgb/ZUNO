@@ -66,6 +66,19 @@ class LyricsMatchScorerTest {
     }
 
     @Test
+    fun absentRequestedFieldsDoNotCountAsMismatches() {
+        val score = LyricsMatchScorer.score(
+            requestedTitle = "Northern Lights",
+            requestedArtists = "",
+            requestedAlbum = null,
+            requestedDurationSeconds = 0,
+            lyrics = "[ti:Northern Lights]\\n[ar:Aster]\\n[al:Blue Hours]\\n[length:04:00]",
+        )
+
+        assertEquals(9, score)
+    }
+
+    @Test
     fun diacriticsAndPresentationSuffixDoNotBreakMatching() {
         val score = LyricsMatchScorer.score(
             requestedTitle = "Cafe del Mar",

@@ -46,15 +46,17 @@ internal object LyricsMatchScorer {
         if (tags.isEmpty()) return 0
 
         var score = 0
-        tags["ti"]?.takeIf(String::isNotBlank)?.let { candidateTitle ->
+        tags["ti"]?.takeIf { it.isNotBlank() && requestedTitle.isNotBlank() }?.let { candidateTitle ->
             score += titleScore(requestedTitle, candidateTitle)
             if (versionMarkers(requestedTitle) != versionMarkers(candidateTitle)) score -= 5
         }
-        tags["ar"]?.takeIf(String::isNotBlank)?.let { candidateArtists ->
+        tags["ar"]?.takeIf { it.isNotBlank() && requestedArtists.isNotBlank() }?.let { candidateArtists ->
             score += if (artistsMatch(requestedArtists, candidateArtists)) 5 else -6
         }
-        tags["al"]?.takeIf(String::isNotBlank)?.let { candidateAlbum ->
-            score += if (normalize(requestedAlbum.orEmpty()) == normalize(candidateAlbum)) 2 else -2
+        requestedAlbum?.takeIf(String::isNotBlank)?.let { expectedAlbum ->
+            tags["al"]?.takeIf(String::isNotBlank)?.let { candidateAlbum ->
+                score += if (normalize(expectedAlbum) == normalize(candidateAlbum)) 2 else -2
+            }
         }
         tags["length"]?.let(::parseDurationSeconds)?.let { candidateDuration ->
             if (requestedDurationSeconds > 0) {
