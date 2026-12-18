@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,8 +47,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.toShape
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -279,6 +282,13 @@ fun LibraryScreen(
 private fun LibraryLandingHeader(
     onOpenLocalSongs: () -> Unit,
 ) {
+    val headerShape = RoundedCornerShape(
+        topStart = 28.dp,
+        topEnd = 12.dp,
+        bottomEnd = 28.dp,
+        bottomStart = 12.dp,
+    )
+    val emblemShape = MaterialShapes.Cookie9Sided.toShape()
     Column(
         modifier =
             Modifier
@@ -287,7 +297,8 @@ private fun LibraryLandingHeader(
                     horizontal = LibraryContentHorizontalPadding,
                     vertical = 10.dp,
                 )
-                .zunoGlassSurface(RoundedCornerShape(28.dp))
+                .zunoGlassSurface(headerShape)
+                .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.55f), headerShape)
                 .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -298,11 +309,12 @@ private fun LibraryLandingHeader(
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(48.dp)
                     .background(
                         ZunoBrandColors.Aqua.copy(alpha = 0.14f),
-                        RoundedCornerShape(16.dp),
-                    ),
+                        emblemShape,
+                    )
+                    .border(1.dp, ZunoBrandColors.AquaDeep.copy(alpha = 0.7f), emblemShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
