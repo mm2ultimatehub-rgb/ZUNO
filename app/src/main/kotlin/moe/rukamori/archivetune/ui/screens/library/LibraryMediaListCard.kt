@@ -10,9 +10,11 @@ package moe.rukamori.archivetune.ui.screens.library
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,13 +24,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import moe.rukamori.archivetune.R
+import moe.rukamori.archivetune.branding.ZunoBrandColors
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,6 +70,13 @@ fun LibraryMediaListCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberLibraryPressScale(interactionSource, pressedScale = 0.98f)
+    val cardShape = RoundedCornerShape(
+        topStart = 22.dp,
+        topEnd = 10.dp,
+        bottomEnd = 22.dp,
+        bottomStart = 10.dp,
+    )
+    val artworkShape = MaterialShapes.Cookie9Sided.toShape()
 
     Row(
         modifier =
@@ -73,8 +86,9 @@ fun LibraryMediaListCard(
                     scaleX = scale
                     scaleY = scale
                     alpha = contentAlpha
-                }.clip(MaterialTheme.shapes.largeIncreased)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                }.clip(cardShape)
+                .background(ZunoBrandColors.SurfaceRaised)
+                .border(1.dp, ZunoBrandColors.Hairline, cardShape)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     indication = ripple(),
@@ -83,12 +97,23 @@ fun LibraryMediaListCard(
                 ).padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LibraryArtworkMosaic(
-            artworkUrls = artworkUrls,
-            fallbackIconRes = fallbackIconRes,
-            shape = MaterialTheme.shapes.large,
-            modifier = Modifier.size(64.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(70.dp)
+                .border(
+                    width = 1.dp,
+                    color = ZunoBrandColors.AquaDeep.copy(alpha = 0.62f),
+                    shape = artworkShape,
+                )
+                .padding(3.dp),
+        ) {
+            LibraryArtworkMosaic(
+                artworkUrls = artworkUrls,
+                fallbackIconRes = fallbackIconRes,
+                shape = artworkShape,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            )
+        }
 
         Spacer(modifier = Modifier.width(14.dp))
 
