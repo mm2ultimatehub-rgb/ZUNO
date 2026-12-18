@@ -72,7 +72,12 @@ class LyricsMatchScorerTest {
             requestedArtists = "",
             requestedAlbum = null,
             requestedDurationSeconds = 0,
-            lyrics = "[ti:Northern Lights]\\n[ar:Aster]\\n[al:Blue Hours]\\n[length:04:00]",
+            lyrics = """
+                [ti:Northern Lights]
+                [ar:Aster]
+                [al:Blue Hours]
+                [length:04:00]
+            """.trimIndent(),
         )
 
         assertEquals(9, score)
