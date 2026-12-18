@@ -69,6 +69,7 @@ Bu eşleştirme yüzde yüz doğruluk garantisi vermez: sağlayıcıların metad
 PrepareLyricsUseCase saklanan metnin biçimini tanır:
 - TTML: Zamanlı satırlar, kelime segmentleri, arka vokal/ikinci ses, çeviri, konuşmacı ve dil yönü gibi ek bilgiler ayrıştırılır.
 - LRC/QRC: Satır zamanları ayrıştırılır. Kelime segmentleri varsa kelime zamanlarına dönüştürülür. Eksik satır bitişleri bir sonraki satır veya güvenli varsayılan süreyle tamamlanır.
+- YRC: Satır başlangıç/süre bilgisi ve her kelimenin başlangıç/süre etiketi ayrı ayrı ayrıştırılır; kelime zamanları kaybolmadan oynatıcı zaman çizelgesine aktarılır.
 - Düz metin: Boş satırlar temizlenir ve satırlar zaman damgası olmadan hazırlanır.
 
 Kelime kaynağındaki zamanlar hazırlama aşamasında milisaniyeye dönüştürülür. Hazırlanan satırlar daha sonra LyricsV2 tarafından oynatma zaman çizelgesine bağlanır.
@@ -80,6 +81,7 @@ Bu değişiklik seti LyricsPlaybackClock için ara örnek interpolasyonu, durakl
 Kaynak veriye bağlı sınırlar:
 - Sağlayıcı yalnızca düz metin veriyorsa gerçek zamanlı satır/kelime senkronu üretilemez.
 - LRC çoğunlukla satır zamanlarını verir; kelime vurgusu için kelime zamanlı kaynak gerekir.
+- YRC satırlarının kelime etiketleri ayrıştırma sırasında kaybolursa şarkı yalnızca satır bazında vurgulanır; bu nedenle YRC kelime zamanları için regresyon testi bulunur.
 - Kaynak yanlış parçaya ait metadata döndürürse uygulama yanlış söz eşleştirebilir.
 - İnternet yoksa uzak sağlayıcılara erişilemez; varsa yerel veya daha önce saklanmış söz kullanılabilir.
 
