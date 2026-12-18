@@ -56,9 +56,9 @@ Sistem yalnızca ilk yanıtı körlemesine kullanmaz. Bulunan sonuçların senkr
 | TTML veya satır senkronlu LRC/QRC | 1 | Satır zamanları var |
 | Düz metin | 0 | Zaman damgası yok |
 
-Kalite eşitse Ayarlar'daki sağlayıcı sırası öncelik kazanır. Bu nedenle daha geç gelen kelime senkronlu bir sonuç, daha önce gelen düz metinden daha iyi olabilir. Sağlayıcı adı, yazar ve kaynak bağlantısı mevcutsa sonuçla birlikte saklanır.
+Kalite eşitse Ayarlar'daki sağlayıcı sırası öncelik kazanır. Bunun öncesinde, LRC içinde açıkça bulunan başlık (ti), sanatçı (ar), albüm (al) ve süre (length) etiketleri istenen parçayla karşılaştırılır. Güçlü başlık + sanatçı eşleşmesi, başka kayıt/sürüm için dönen daha yüksek senkron kalitesindeki sözün önüne geçebilir. Canlı, remix, akustik ve benzeri sürüm etiketleri de karşılaştırılır. Metadata etiketi bulunmayan sağlayıcı sonucu nötr kabul edilir; eksik bilgi yüzünden otomatik olarak reddedilmez. Sağlayıcı adı, yazar ve kaynak bağlantısı mevcutsa sonuçla birlikte saklanır.
 
-Bu eşleştirme yüzde yüz doğruluk garantisi vermez: sağlayıcıların metadata eşleştirmesi hatalı olabilir veya aynı adlı parçalar bulunabilir. Yanlış söz görünürse farklı sağlayıcı denemek, parça sanatçı/albüm bilgisini kontrol etmek ya da sözleri yeniden aratmak gerekir.
+Bu eşleştirme yüzde yüz doğruluk garantisi vermez: birçok sağlayıcı metadata etiketi döndürmez veya yanlış metadata sağlayabilir. Yanlış söz görünürse farklı sağlayıcı denemek, parça sanatçı/albüm bilgisini kontrol etmek ya da sözleri yeniden aratmak gerekir.
 
 ## 6. Gelen sözün ekrana hazırlanması
 
